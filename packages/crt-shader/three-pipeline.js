@@ -6,7 +6,7 @@ import {
 import {vertex, horizontal, vertical, optics} from './shaders.js';
 import {PRESETS} from './presets.js';
 import {resolveSettings, validateSourceVersion} from './input.js';
-import {sameValues, stageKeys, firstChangedStage} from './stage-state.js';
+import {sameValues, planReconstruction, renderReconstruction} from './reconstruction.js';
 
 const settingKeys = Object.keys(PRESETS.reference);
 const stripVersion = source => source.replace(/^#version 300 es\n/, '');
@@ -136,6 +136,16 @@ export class CRTPipeline {
     const scene = new Scene();
     scene.add(mesh);
     this.resources = {uniforms, stages, preparation, copier, geometry, mesh, scene, camera: new OrthographicCamera()};
+    this.backend = {
+      configure(frame, settings) {
+        uniforms.sourceSize.value.set(frame[0], frame[1]);
+        uniforms.outputSize.value.set(frame[2], frame[3]);
+        uniforms.viewOrigin.value.set(frame[4], frame[5]);
+        uniforms.viewSize.value.set(frame[6], frame[7]);
+        for (const key of settingKeys) uniforms[key].value = settings[key];
+      },
+      draw: (stage, texture, target, width, height) => this.draw(renderer, stages[stage], texture, target, width, height),
+    };
     this.renderer = renderer;
     this.onContextLost = () => this.releaseResources();
     renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
@@ -252,23 +262,15 @@ export class CRTPipeline {
           this.copy(renderer, prepared, output, width, height, {decode: linearOutput, nearest: true});
           if (this.options.sourceVersion !== undefined && !gl.isContextLost()) this.previous = reuse ? previous : {source, geometry:null, keys:null};
         } else {
-          const {uniforms, stages} = this.resources;
           const {width: sw, height: sh} = this._inputSize;
-          uniforms.sourceSize.value.set(sw, sh);
-          uniforms.viewSize.value.set(sw, sh);
-          uniforms.outputSize.value.set(width, height);
-          for (const key of settingKeys) uniforms[key].value = this.settings[key];
           const horizontalTarget = this.target('horizontal', width, sh);
           const verticalTarget = this.target('vertical', width, height, LinearFilter);
-          const geometry = [width, height, linearOutput], keys = stageKeys(this.settings);
-          const first = reuse && sameValues(previous.geometry, geometry) ? firstChangedStage(previous.keys, keys) : 0;
-          if (first <= 0) { this.draw(renderer, stages[0], prepared, horizontalTarget, width, sh); this.counters.stageDraws[0]++; }
-          if (first <= 1) { this.draw(renderer, stages[1], horizontalTarget.texture, verticalTarget, width, height); this.counters.stageDraws[1]++; }
           const destination = linearOutput ? this.target('encoded-output', width, height, LinearFilter) : output;
-          // Borrowed destinations may be overwritten by the composer between renders.
-          if (first <= 2 || !linearOutput) { this.draw(renderer, stages[2], verticalTarget.texture, destination, width, height); this.counters.stageDraws[2]++; }
+          const plan = planReconstruction(previous, this.options.sourceVersion === undefined ? null : source,
+            [sw, sh, width, height, 0, 0, sw, sh, linearOutput], this.settings, linearOutput);
+          renderReconstruction(plan, prepared, [horizontalTarget, verticalTarget, destination], this.settings, this.backend, this.counters.stageDraws);
           if (linearOutput) this.copy(renderer, destination.texture, output, width, height, {decode: true});
-          if (this.options.sourceVersion !== undefined && !gl.isContextLost()) this.previous = {source, geometry, keys};
+          if (this.options.sourceVersion !== undefined && !gl.isContextLost()) this.previous = plan;
         }
       }
       this.counters.renders++;
@@ -304,7 +306,7 @@ export class CRTPipeline {
   releaseResources() {
     this.renderer?.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.renderer?.domElement.removeEventListener('webglcontextrestored', this.onContextLost);
-    this.previous = null; this.prepared = null; this.renderer = null;
+    this.previous = null; this.prepared = null; this.renderer = null; this.backend = null;
     for (const target of this.targets.values()) target.dispose();
     this.targets.clear();
     if (this.resources) {

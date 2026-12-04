@@ -47,7 +47,7 @@ window.verify = async () => {
   const failed=new CRTRenderer(),allocate=failed.target.bind(failed);let held;
   failed.target=(...args)=>{if(held)throw Error('allocation failed');return held=allocate(...args)};
   let allocationRejected=false;try{failed.render(source,document.createElement('canvas'),PRESETS.reference,{width:160,height:120})}catch{allocationRejected=true}
-  assert(allocationRejected&&!failed.gl.isTexture(held.t)&&!failed.gl.isFramebuffer(held.f),'partial image allocation is released');failed.dispose();
+  assert(allocationRejected&&!failed.gl.isTexture(held.texture)&&!failed.gl.isFramebuffer(held.framebuffer),'partial image allocation is released');failed.dispose();
   const reference = createReferenceRenderer({cacheBytes:0}, window.oracleFault), out = document.createElement('canvas');
   const reusedImage = new CRTRenderer({cacheBytes:0}), imageOut = document.createElement('canvas');
   const compare = (settings, options = {}) => {
