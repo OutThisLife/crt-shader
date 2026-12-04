@@ -4,7 +4,7 @@ This is the canonical guide; packaging also copies it to `PORTING.md` beside the
 
 ## Before writing code
 
-1. Read `shaders.js`, `presets.js` and the appropriate host: `webgl.js`/`webgl.d.ts` for borrowed-context texture composition, `renderer.js` for image/WebGL ownership or `three-pipeline.js` for GPU-native scene integration. Read `index.d.ts`, `three.d.ts`, `postprocessing.d.ts` and `r3f.d.ts` for supported public contracts. Internal filenames are implementation references, not additional public import routes.
+1. Read `shaders.js`, `presets.js`, `reconstruction.js` and the appropriate host: `webgl.js`/`webgl.d.ts` for borrowed-context texture composition, `renderer.js` for image/WebGL ownership or `three-pipeline.js` for GPU-native scene integration. Read `index.d.ts`, `three.d.ts`, `postprocessing.d.ts` and `r3f.d.ts` for supported public contracts. Internal filenames are implementation references, not additional public import routes.
 2. State the target engine/API, source type, input/output encoding, alpha policy, incoming buffer dimensions, intended input reduction and resource owner. Missing information is a question to resolve, not an assumption to hide.
 3. Decide whether an existing public adapter already fits. Use `crt-shader`, `/react`, `/three`, `/postprocessing` or `/r3f` before building another host. `/webgl` supplies a borrowed-context texture pipeline with stage reuse; see [WebGL textures](https://crt-shader.vercel.app/guides/webgl/). `/glsl` exports named strings; `/glsl/*.glsl` exports generated raw files. ESM TypeScript declarations ship with the package.
 4. Read [the full stage contract](https://github.com/OutThisLife/crt-shader/blob/main/docs/glsl.md), [scene color contracts](https://github.com/OutThisLife/crt-shader/blob/main/docs/scenes.md), and [runnable examples](https://github.com/OutThisLife/crt-shader/tree/main/examples). Prefer links to these implementations over copying them into documentation.
@@ -18,6 +18,10 @@ This is the canonical guide; packaging also copies it to `PORTING.md` beside the
 - Preserve the host's color path: native Three receives/emits display-encoded RGB after `OutputPass`; pmndrs receives tone-mapped linear RGB, encodes before preparation, and decodes only offscreen output for a later screen encode. Avoid double tone mapping/encoding.
 
 ## Adapt the host, not the shader
+
+`shaders.js` owns the equations and `reconstruction.js` owns stage dependencies, reuse and execution order. All JavaScript adapters use that executor. Its backend receives geometry/settings through `configure` and implements `draw(stage, texture, target, width, height)`. It has no DOM, WebGL or Three dependency. The host allocates targets and supplies source identity/version; only owned, retained outputs may skip optics.
+
+`webgl-backend.js` supplies the drawing implementation shared by image and borrowed-context WebGL hosts. `three-pipeline.js` supplies native Three drawing and keeps engine color conversion and input preparation outside reconstruction. Keep resource ownership, context state and lifecycle in these hosts. The standalone raw-GLSL example demonstrates the exported shader contract for port authors; it is not shipped as another runtime.
 
 Use the four `glsl/` files or the named strings from `crt-shader/glsl`. In this repository regenerate raw files with `pnpm build:glsl`; do not edit generated copies. A different shading language needs a real translation, explicit render targets and validation. These GLSL ES 3.00 files do not establish WebGPU, Unity or Godot support, and cannot be advertised as a drop-in single-material effect.
 

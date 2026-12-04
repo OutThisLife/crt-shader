@@ -73,6 +73,8 @@ Scene adapters default to `inputResolution="auto"`, which downsamples. For nativ
 
 Output is opaque RGB on a black matte. Scene adapters borrow your WebGL renderer and targets; the image runtime owns a separate WebGL context and copies frames to 2D canvases. The pipeline requires WebGL 2. Wide-gamut output and transparent pass-through are unsupported.
 
+All adapters share one reconstruction executor and the same shader equations. Image and texture rendering also share the WebGL drawing backend; Three uses its own renderer for GPU resources and color handling. Native Metal/iOS and WebGPU backends are not implemented; their ports must translate the shaders and verify the stage contract.
+
 ## Guides and examples
 
 - [Core and React image API](https://crt-shader.vercel.app/images/)
