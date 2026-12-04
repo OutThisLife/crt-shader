@@ -349,8 +349,10 @@ test('versioned scene adapters reuse stages and preserve full-render pixels', as
       const {renderer, composer, crt} = window.example;
       const gl = renderer.getContext(), checks = [];
       const render = async options => {
-        if (window.example.update) await window.example.update(options);
-        else { crt.setOptions(options); composer.render(); }
+        if (window.example.update) return window.example.update(options);
+        const previous = crt.stats.stageDraws;
+        crt.setOptions(options); composer.render();
+        return {stages:crt.stats.stageDraws.map((value,i)=>value-previous[i]), preparation:crt.stats.preparationPasses};
       };
       const read = () => {
         const old = gl.getParameter(gl.FRAMEBUFFER_BINDING);
@@ -361,18 +363,16 @@ test('versioned scene adapters reuse stages and preserve full-render pixels', as
       };
       await render({sourceVersion:1});
       for (const [options, expected] of [[{exposure:1.17},[0,0,1]],[{beam:.41},[0,1,1]],[{spread:.7},[1,1,1]],[{sourceVersion:2},[1,1,1]]]) {
-        const previous = crt.stats.stageDraws;
-        await render(options);
-        const actual = read(), stages = crt.stats.stageDraws.map((n,i)=>n-previous[i]);
-        const preparation = crt.stats.preparationPasses, version = crt.pipeline.options.sourceVersion;
+        const {stages,preparation} = await render(options);
+        const actual = read(), version = crt.pipeline.options.sourceVersion;
         await render({sourceVersion:undefined});
         const full = read();
         if (!actual.every((v,i)=>v===full[i])) throw Error('Reused scene differs from full reconstruction');
         checks.push({stages, expected, preparation, changedSource:options.sourceVersion!==undefined});
         await render({sourceVersion:version});
       }
-      await render({sourceVersion:undefined});const previous=crt.stats.stageDraws;await render({});
-      checks.push({stages:crt.stats.stageDraws.map((n,i)=>n-previous[i]), expected:[1,1,1], preparation:crt.stats.preparationPasses, changedSource:true});
+      await render({sourceVersion:undefined});
+      checks.push({...await render({}), expected:[1,1,1], changedSource:true});
       if(crt.pipeline.previous!==null)throw Error('Mutable scene retains reuse state');
       await render({sourceVersion:'mode-reuse',mode:'crt'});
       await render({mode:'pixelated',exposure:1.21});const pixelated=read();

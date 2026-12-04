@@ -10,9 +10,14 @@ import { DPR } from './pattern.js';
 
 // Runs after the composer's priority-1 frame, so readiness means pixels exist.
 function Ready({ crt, onReady, onFrame }) {
-  const reported = useRef(false);
+  const reported = useRef(false), before = useRef();
+  useFrame(() => { before.current = crt.current?.stats; }, 0);
   useFrame(({ gl }) => {
-    if (crt.current?.stats.renders > 0) onFrame();
+    const stats = crt.current?.stats;
+    if (before.current && stats.renders > before.current.renders) onFrame({
+      stages: stats.stageDraws.map((value, i) => value - before.current.stageDraws[i]),
+      preparation: stats.preparationPasses,
+    });
     if (!reported.current && crt.current?.stats.renders > 0) {
       reported.current = true;
       onReady(gl, crt.current);
