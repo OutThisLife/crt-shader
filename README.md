@@ -67,6 +67,12 @@ Images preserve native pixels by default; photo downsampling is opt-in. Scene ad
 
 The effect processes full frames with opaque RGB output on a black matte.
 
+Versioned inputs reuse unchanged reconstruction stages across the texture, image and scene
+adapters. For a local visual check, `pnpm dev` serves `/peach.html`: original shader versus
+optimized output, with selectable layers, opacity and inversion. Browser checks compare both
+against the retained original shader, including RGBA8 fallback. This does not establish native
+Metal/WebGPU support or a frame-rate guarantee on untested devices.
+
 For custom integrations, see the [GLSL reference](docs/glsl.md) and [porting guide](https://crt-shader.vercel.app/agents/PORTING/).
 
 ## Development
