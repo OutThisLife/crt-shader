@@ -65,9 +65,10 @@ Increment it after updating the texture. Omit it for a source that changes every
 | Beam, bloom or phosphor mask | 2: vertical and optics |
 | Signal spread, bleed, input gamma, source version or geometry | 3 |
 
-`aspect` is a host layout value and does not invalidate pixels. The existing image renderer's
-whole-frame cache and the Three adapters' per-frame behavior are unchanged. Stage reuse applies
-to this texture API; changing a preset is compared through its actual settings.
+`aspect` is a host layout value and does not invalidate pixels. Image/React rendering also reuses
+the last reconstruction's stages while retaining its bounded whole-frame cache. Three, pmndrs
+and R3F opt into reuse with `sourceVersion`; omit it for changing scenes. All adapters share the
+same stage dependencies. Changing a preset is compared through its actual settings.
 
 `stats.stageDraws`, `drawCalls`, `cacheHits` and `targetAllocations` report submitted work, not
 presented FPS. Verify the real host's frame pacing separately. On context loss, stop rendering;

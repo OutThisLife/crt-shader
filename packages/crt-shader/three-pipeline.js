@@ -6,6 +6,7 @@ import {
 import {vertex, horizontal, vertical, optics} from './shaders.js';
 import {PRESETS} from './presets.js';
 import {resolveSettings} from './input.js';
+import {sameValues, stageKeys, firstChangedStage} from './stage-state.js';
 
 const settingKeys = Object.keys(PRESETS.reference);
 const stripVersion = source => source.replace(/^#version 300 es\n/, '');
@@ -70,9 +71,11 @@ export class CRTPipeline {
     this.savedCurrentScissor = new Vector4();
     this.targets = new Map();
     this.resources = null;
+    this.previous = null;
+    this.prepared = null;
     this.disposed = false;
     this._inputSize = {width: 0, height: 0};
-    this.counters = {renders: 0, drawCalls: 0, targetAllocations: 0, preparationPasses: 0};
+    this.counters = {renders: 0, drawCalls: 0, stageDraws: [0, 0, 0], targetAllocations: 0, preparationPasses: 0};
     this.setOptions(options);
   }
 
@@ -80,7 +83,7 @@ export class CRTPipeline {
     if (this.disposed) throw new Error('CRT pass has been disposed.');
     const next = {...this.options, ...options};
     for (const key of Object.keys(next)) {
-      if (!settingKeys.includes(key) && !['preset', 'inputResolution', 'mode'].includes(key)) {
+      if (!settingKeys.includes(key) && !['preset', 'inputResolution', 'mode', 'sourceVersion'].includes(key)) {
         throw new TypeError(`Unknown CRT option: ${key}`);
       }
       if (next[key] === undefined) delete next[key];
@@ -91,6 +94,9 @@ export class CRTPipeline {
     }
     const mode = next.mode ?? 'crt';
     if (!['crt', 'pixelated', 'original'].includes(mode)) throw new RangeError(`Unknown CRT mode: ${mode}`);
+    if (next.sourceVersion !== undefined && typeof next.sourceVersion !== 'string' && !Number.isFinite(next.sourceVersion)) {
+      throw new TypeError('CRT sourceVersion must be a string or finite number.');
+    }
     const overrides = Object.fromEntries(settingKeys.filter(key => next[key] !== undefined).map(key => [key, next[key]]));
     const settings = resolveSettings(next.preset ?? 'reference', overrides);
     this.options = next;
@@ -109,6 +115,7 @@ export class CRTPipeline {
 
   initialize(renderer) {
     if (this.disposed) throw new Error('CRT pass has been disposed.');
+    if (this.renderer && this.renderer !== renderer) this.releaseResources();
     if (this.resources) return;
     this.floatTargets = renderer.extensions.has('EXT_color_buffer_float');
     const uniforms = {
@@ -130,11 +137,14 @@ export class CRTPipeline {
     const scene = new Scene();
     scene.add(mesh);
     this.resources = {uniforms, stages, preparation, copier, geometry, mesh, scene, camera: new OrthographicCamera()};
+    this.renderer = renderer;
+    this.onContextLost = () => { this.previous = null; this.prepared = null; };
+    renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
   }
 
   get inputSize() { return {...this._inputSize}; }
   get stats() {
-    return {...this.counters, inputSize: this.inputSize, outputSize: {width: this.size.x, height: this.size.y},
+    return {...this.counters, stageDraws: [...this.counters.stageDraws], inputSize: this.inputSize, outputSize: {width: this.size.x, height: this.size.y},
       targets: this.targets.size, floatTargets: this.floatTargets ?? null, disposed: this.disposed};
   }
 
@@ -171,7 +181,7 @@ export class CRTPipeline {
     this.draw(renderer, shader, texture, target, width, height);
   }
 
-  prepare(renderer, input, linearInput) {
+  preparedSize(renderer, input) {
     const {width, height} = input;
     renderer.getSize(this.cssSize);
     const longest = this.inputResolution === 'auto'
@@ -179,7 +189,12 @@ export class CRTPipeline {
       : this.inputResolution;
     const scale = Math.min(1, longest / Math.max(width, height));
     const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
-    this._inputSize = {width: w, height: h};
+    return {width: w, height: h};
+  }
+
+  prepare(renderer, input, linearInput, size) {
+    const {width, height} = input, {width: w, height: h} = size;
+    this._inputSize = size;
     let sw = width, sh = height, texture = input.texture, level = 0;
     // Even at native resolution, isolate nearest sampling and RGBA8 input from
     // the caller's target. Never change caller texture filtering or color space.
@@ -219,11 +234,19 @@ export class CRTPipeline {
     renderer.xr.enabled = false;
     try {
       if (this.mode === 'original') {
+        this.previous = null; this.prepared = null;
         this._inputSize = {width: input.width, height: input.height};
         this.counters.preparationPasses = 0;
         this.copy(renderer, input.texture, output, width, height, {encode: linearInput && !linearOutput});
       } else {
-        const prepared = this.prepare(renderer, input, linearInput);
+        const size = this.preparedSize(renderer, input);
+        const source = [input.texture, input.texture.version, input.width, input.height, size.width, size.height, linearInput, this.options.sourceVersion];
+        const previous = this.previous;
+        const reuse = this.options.sourceVersion !== undefined && sameValues(previous?.source, source);
+        this.previous = null;
+        if (!reuse) this.prepared = this.prepare(renderer, input, linearInput, size);
+        else this.counters.preparationPasses = 0;
+        const prepared = this.prepared;
         if (this.mode === 'pixelated') {
           this.copy(renderer, prepared, output, width, height, {decode: linearOutput, nearest: true});
         } else {
@@ -235,14 +258,21 @@ export class CRTPipeline {
           for (const key of settingKeys) uniforms[key].value = this.settings[key];
           const horizontalTarget = this.target('horizontal', width, sh);
           const verticalTarget = this.target('vertical', width, height, LinearFilter);
-          this.draw(renderer, stages[0], prepared, horizontalTarget, width, sh);
-          this.draw(renderer, stages[1], horizontalTarget.texture, verticalTarget, width, height);
+          const geometry = [width, height, linearOutput], keys = stageKeys(this.settings);
+          const first = reuse && sameValues(previous.geometry, geometry) ? firstChangedStage(previous.keys, keys) : 0;
+          if (first <= 0) { this.draw(renderer, stages[0], prepared, horizontalTarget, width, sh); this.counters.stageDraws[0]++; }
+          if (first <= 1) { this.draw(renderer, stages[1], horizontalTarget.texture, verticalTarget, width, height); this.counters.stageDraws[1]++; }
           const destination = linearOutput ? this.target('encoded-output', width, height, LinearFilter) : output;
-          this.draw(renderer, stages[2], verticalTarget.texture, destination, width, height);
+          // Borrowed destinations may be overwritten by the composer between renders.
+          if (first <= 2 || !linearOutput) { this.draw(renderer, stages[2], verticalTarget.texture, destination, width, height); this.counters.stageDraws[2]++; }
           if (linearOutput) this.copy(renderer, destination.texture, output, width, height, {decode: true});
+          this.previous = {source, geometry, keys};
         }
       }
       this.counters.renders++;
+    } catch (error) {
+      this.previous = null; this.prepared = null;
+      throw error;
     } finally {
       renderer.autoClear = autoClear;
       renderer.xr.enabled = xr;
@@ -266,6 +296,12 @@ export class CRTPipeline {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.releaseResources();
+  }
+
+  releaseResources() {
+    this.renderer?.domElement.removeEventListener('webglcontextlost', this.onContextLost);
+    this.previous = null; this.prepared = null; this.renderer = null;
     for (const target of this.targets.values()) target.dispose();
     this.targets.clear();
     if (this.resources) {

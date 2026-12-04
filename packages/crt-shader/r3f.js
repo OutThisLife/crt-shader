@@ -3,7 +3,7 @@ import {useThree} from '@react-three/fiber';
 import {CRTPass} from './postprocessing.js';
 import {PRESETS} from './presets.js';
 
-const optionKeys = ['preset', 'inputResolution', 'mode', ...Object.keys(PRESETS.reference)];
+const optionKeys = ['preset', 'inputResolution', 'mode', 'sourceVersion', ...Object.keys(PRESETS.reference)];
 
 /** A dedicated multipass, not a mergeable postprocessing Effect. */
 export const CRT = forwardRef(function CRT(props, ref) {

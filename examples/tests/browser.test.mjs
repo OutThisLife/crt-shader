@@ -7,7 +7,7 @@ import { before, after, test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const { build } = require('esbuild');
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'http://crt-examples.test';
 const consumer = process.env.CRT_TEST_PACKAGE_ROOT;
@@ -39,7 +39,9 @@ before(async () => {
   html = (await readFile(new URL('../index.html', import.meta.url), 'utf8'))
     .replace('/src/main.js', '/main.js')
     .replace('</head>', '<link rel="stylesheet" href="/main.css"></head>');
-  browser = await chromium.launch({ headless: true, channel: process.env.CRT_TEST_BROWSER_CHANNEL || 'chrome' });
+  const engine = process.env.CRT_TEST_BROWSER || 'chromium';
+  browser = await {chromium, firefox, webkit}[engine].launch({headless:true,
+    ...(engine === 'chromium' ? {channel:process.env.CRT_TEST_BROWSER_CHANNEL || 'chrome'} : {})});
 });
 after(async () => { await browser?.close(); });
 
@@ -337,5 +339,97 @@ test('decoded image and React CRTImage match the canvas core path', async t => {
   for (const route of ['/vanilla/?input=image', '/react/']) {
     const page = await openExample(t, route);
     assert.deepEqual(await pixels(page), expected, `${route} shares source and frozen settings`);
+  }
+});
+
+test('versioned scene adapters reuse stages and preserve full-render pixels', async t => {
+  for (const route of ['three', 'postprocessing', 'r3f']) {
+    const page = await openExample(t, `/${route}/`);
+    const result = await page.evaluate(async () => {
+      const {renderer, composer, crt} = window.example;
+      const gl = renderer.getContext(), checks = [];
+      const render = async options => {
+        if (window.example.update) {
+          const renders = crt.stats.renders, deadline = performance.now() + 5000;
+          window.example.update(options);
+          while (crt.stats.renders === renders) {
+            if (performance.now() > deadline) throw Error('R3F update did not render');
+            await new Promise(requestAnimationFrame);
+          }
+        } else { crt.setOptions(options); composer.render(); }
+      };
+      const read = () => {
+        const old = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const bytes = new Uint8Array(gl.canvas.width * gl.canvas.height * 4);
+        gl.readPixels(0, 0, gl.canvas.width, gl.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, old); return bytes;
+      };
+      await render({sourceVersion:1});
+      for (const [options, expected] of [[{exposure:1.17},[0,0,1]],[{beam:.41},[0,1,1]],[{spread:.7},[1,1,1]],[{sourceVersion:2},[1,1,1]]]) {
+        const previous = crt.stats.stageDraws;
+        await render(options);
+        const actual = read(), stages = crt.stats.stageDraws.map((n,i)=>n-previous[i]);
+        const preparation = crt.stats.preparationPasses, version = crt.pipeline.options.sourceVersion;
+        await render({sourceVersion:undefined});
+        const full = read();
+        if (!actual.every((v,i)=>v===full[i])) throw Error('Reused scene differs from full reconstruction');
+        checks.push({stages, expected, preparation, changedSource:options.sourceVersion!==undefined});
+        await render({sourceVersion:version});
+      }
+      await render({sourceVersion:undefined});const previous=crt.stats.stageDraws;await render({});
+      checks.push({stages:crt.stats.stageDraws.map((n,i)=>n-previous[i]), expected:[1,1,1], preparation:crt.stats.preparationPasses, changedSource:true});
+      const input = crt.pipeline.targets.get('prepare-0').clone(), output = input.clone();
+      input.setSize(32,24); output.setSize(160,120);
+      const target = renderer.getRenderTarget(), clear = renderer.getClearColor(window.example.scene.background.clone()), alpha = renderer.getClearAlpha();
+      try {
+        renderer.setRenderTarget(input); renderer.setClearColor('#3894e0',1); renderer.clear();
+        const readOutput = () => {
+          const bytes = new Uint8Array(output.width*output.height*4);
+          renderer.readRenderTargetPixels(output,0,0,output.width,output.height,bytes);return bytes;
+        };
+        for(const linearOutput of [false,true]) {
+          crt.setOptions({sourceVersion:'offscreen'});
+          crt.pipeline.render(renderer,input,output,{linearOutput});
+          const expected = readOutput();
+          renderer.setRenderTarget(output);renderer.setClearColor('#000',1);renderer.clear();
+          crt.pipeline.render(renderer,input,output,{linearOutput});
+          if(!readOutput().every((value,i)=>value===expected[i]))throw Error('Cached offscreen render did not refresh borrowed output');
+          output.setSize(144,100);crt.pipeline.render(renderer,input,output,{linearOutput});const resized=readOutput();
+          crt.setOptions({sourceVersion:undefined});crt.pipeline.render(renderer,input,output,{linearOutput});
+          if(!readOutput().every((value,i)=>value===resized[i]))throw Error('Resized offscreen reuse differs from full render');
+        }
+      } finally {renderer.setRenderTarget(target);renderer.setClearColor(clear,alpha);input.dispose();output.dispose();}
+      return checks;
+    });
+    for (const check of result) {
+      assert.deepEqual(check.stages, check.expected, `${route}: stage dependencies`);
+      assert.equal(check.preparation===0, !check.changedSource, `${route}: source preparation reuse`);
+    }
+    if (route === 'postprocessing') await page.evaluate(() => {
+      const {renderer, composer, crt} = window.example;
+      const replacement = new renderer.constructor({antialias:false, preserveDrawingBuffer:true});
+      replacement.setPixelRatio(renderer.getPixelRatio());
+      replacement.setSize(renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
+      replacement.outputColorSpace = renderer.outputColorSpace;
+      replacement.toneMapping = renderer.toneMapping;
+      const read = renderer => {
+        const gl = renderer.getContext(), old = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        const bytes = new Uint8Array(gl.canvas.width*gl.canvas.height*4);
+        gl.readPixels(0,0,gl.canvas.width,gl.canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,old);return bytes;
+      };
+      try {
+        crt.setOptions({sourceVersion:'renderer-swap'});composer.render();
+        const expected = read(renderer);
+        composer.setRenderer(replacement);composer.render();
+        if(!read(replacement).every((value,i)=>value===expected[i]))throw Error('Renderer swap changed CRT pixels');
+        if(crt.stats.preparationPasses===0)throw Error('Renderer swap reused stale prepared input');
+        composer.setRenderer(renderer);composer.render();
+        if(!read(renderer).every((value,i)=>value===expected[i]))throw Error('Returning to original renderer changed CRT pixels');
+      } finally {composer.setRenderer(renderer);replacement.dispose();}
+    });
+    t.diagnostic(JSON.stringify({route,checks:result}));
   }
 });

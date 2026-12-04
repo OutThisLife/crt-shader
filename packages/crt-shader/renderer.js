@@ -1,6 +1,7 @@
 import {createPrograms,createTarget} from './webgl-resources.js';
 import {PRESETS} from './presets.js';
 import {ByteCache} from './cache.js';
+import {sameValues,stageKeys,firstChangedStage} from './stage-state.js';
 
 // One GPU context for the entire gallery; each finished frame is copied to 2D.
 export class CRTRenderer {
@@ -12,7 +13,7 @@ export class CRTRenderer {
     this.programs=createPrograms(gl);
     this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-    this.ids=new WeakMap();this.nextId=0;this.disposed=false;
+    this.ids=new WeakMap();this.nextId=0;this.disposed=false;this.previous=null;
     this.outputs=new ByteCache(cacheBytes,({canvas})=>{canvas.width=canvas.height=1;});
     this.sources=new ByteCache(sourceBytes,({t})=>gl.deleteTexture(t));
     this.targets=new ByteCache(targetBytes,({t,f})=>{gl.deleteTexture(t);gl.deleteFramebuffer(f);});
@@ -30,6 +31,7 @@ export class CRTRenderer {
   get stats(){return {...this.counters,cacheBytes:this.outputs.bytes,targetBytes:this.targets.bytes,sourceBytes:this.sources.bytes};}
   sourceId(source){if(!this.ids.has(source))this.ids.set(source,++this.nextId);return this.ids.get(source);}
   invalidate(source){
+    if(this.previous?.source===source)this.previous=null;
     const id=this.ids.get(source);if(id===undefined)return;
     this.sources.delete(id);
     for(const [key,{value}]of this.outputs.items)if(value.sourceId===id)this.outputs.delete(key);
@@ -63,6 +65,11 @@ export class CRTRenderer {
       finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
       Object.assign(input,{version:sourceVersion,width:sw,height:sh});this.counters.sourceUploads++;
     }
+    const geometry=[sw,sh,width,height,...origin,...size],keys=stageKeys(state),previous=this.previous;
+    const first=sourceVersion!==undefined&&previous?.source===source&&Object.is(previous.version,sourceVersion)&&
+      previous.input===input&&sameValues(previous.geometry,geometry)&&sameValues(previous.targets,targets)
+      ?firstChangedStage(previous.keys,keys):0;
+    this.previous=null;
     const pass=(item,texture,framebuffer,w,h)=>{
       const {program,uniforms,position}=item;gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
       gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
@@ -72,10 +79,11 @@ export class CRTRenderer {
       for(const [key,value] of Object.entries(state))gl.uniform1f(uniforms[key],value);
       gl.drawArrays(gl.TRIANGLES,0,6);this.counters.drawCalls++;
     };
-    pass(this.programs[0],input.t,targets[0].f,width,sh);
-    pass(this.programs[1],targets[0].t,targets[1].f,width,height);
-    pass(this.programs[2],targets[1].t,null,width,height);
+    if(first<=0)pass(this.programs[0],input.t,targets[0].f,width,sh);
+    if(first<=1)pass(this.programs[1],targets[0].t,targets[1].f,width,height);
+    if(first<=2)pass(this.programs[2],targets[1].t,null,width,height);
     this.copy(this.canvas,output,width,height);this.counters.renders++;
+    this.previous={source,version:sourceVersion,input,geometry,targets,keys};
     if(!this.sources.set(id,input,sw*sh*4))gl.deleteTexture(input.t);
     for(let i=0;i<targets.length;i++)if(!this.targets.set(targetKeys[i],targets[i],targets[i].width*targets[i].height*(this.floatTargets?8:4))){gl.deleteTexture(targets[i].t);gl.deleteFramebuffer(targets[i].f);}
     if(key!==null&&width*height*4<=this.outputs.limit&&this.outputs.limit>0){
@@ -84,7 +92,7 @@ export class CRTRenderer {
     }
   }
   dispose(){
-    if(this.disposed)return;this.disposed=true;
+    if(this.disposed)return;this.disposed=true;this.previous=null;
     this.outputs.clear();this.sources.clear();this.targets.clear();
     for(const {program}of this.programs)this.gl.deleteProgram(program);
     this.gl.deleteBuffer(this.buffer);this.canvas.width=this.canvas.height=1;

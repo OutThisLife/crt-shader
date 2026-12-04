@@ -1,10 +1,10 @@
 import {vertex, horizontal, vertical, optics} from './shaders.js';
 import {PRESETS} from './presets.js';
 
-export function createPrograms(gl) {
+export function createPrograms(gl, fragments = [horizontal, vertical, optics]) {
   const programs = [];
   try {
-    for (const fragment of [horizontal, vertical, optics]) {
+    for (const fragment of fragments) {
       const program = gl.createProgram();
       programs.push({program});
       for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {

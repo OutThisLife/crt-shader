@@ -1,15 +1,7 @@
 import {resolveSettings} from './input.js';
 import {createPrograms, createTarget} from './webgl-resources.js';
 import {preserveState, prepareDraw} from './webgl-state.js';
-
-// Only actual stage dependencies belong here; changing a later stage preserves earlier results.
-const dependencies = [
-  ['spread', 'bleed', 'gamma'],
-  ['beam', 'bloom', 'mask', 'maskPitch', 'maskPhase', 'slot', 'slotPhase', 'maskSlant', 'beamTilt', 'maskWarp'],
-  ['focus', 'glow', 'exposure', 'redGain', 'greenGain', 'blueGain', 'rg', 'rb', 'gr', 'gb', 'br', 'bg',
-    'gamma', 'outputGamma', 'cameraBlur', 'blackLevel'],
-];
-const equal = (a, b) => a?.length === b.length && b.every((v, i) => Object.is(v, a[i]));
+import {sameValues, stageKeys, firstChangedStage} from './stage-state.js';
 
 /** Owns three targets and borrows the caller's WebGL2 context and source texture. */
 export function createWebGLPipeline(gl, {mipmaps = false} = {}) {
@@ -69,10 +61,10 @@ export function createWebGLPipeline(gl, {mipmaps = false} = {}) {
       const state = resolveSettings(preset, settings);
       const geometry = [sourceWidth, sourceHeight, width, height, ...origin, ...size];
       const dirty = sourceVersion === undefined || !previous || previous.texture !== texture ||
-        !Object.is(previous.version, sourceVersion) || !equal(previous.geometry, geometry);
-      const nextKeys = dependencies.map(names => names.map(name => state[name]));
-      const first = dirty ? 0 : nextKeys.findIndex((key, i) => !equal(keys[i], key));
-      if (first < 0) { counters.cacheHits++; return {...targets[2], version}; }
+        !Object.is(previous.version, sourceVersion) || !sameValues(previous.geometry, geometry);
+      const nextKeys = stageKeys(state);
+      const first = dirty ? 0 : firstChangedStage(keys, nextKeys);
+      if (first === 3) { counters.cacheHits++; return {...targets[2], version}; }
       const restore = preserveState(gl);
       try {
         prepareDraw(gl); gl.bindVertexArray(vao); gl.activeTexture(gl.TEXTURE0);

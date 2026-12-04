@@ -1,4 +1,4 @@
-// Preserved verbatim from the approved Article crisp renderer.
+// The approved reconstruction equations; unused focus taps are skipped during camera blur.
 export const vertex=`#version 300 es
 in vec2 a_position; out vec2 uv;
 void main(){uv=a_position*.5+.5;gl_Position=vec4(a_position,0.,1.);}`;
@@ -57,9 +57,12 @@ void main(){
  vec2 pixel=1./viewSize;
  vec3 sharp=texture(tex,uv).rgb;
  vec2 f=focus*pixel;
- vec3 soft=sharp*.25;
+ vec3 soft=vec3(0.);
+ if(!(cameraBlur>0.)){
+ soft=sharp*.25;
  soft+=(sampleBlack(uv+vec2(f.x,0.))+sampleBlack(uv-vec2(f.x,0.))+sampleBlack(uv+vec2(0.,f.y))+sampleBlack(uv-vec2(0.,f.y)))*.125;
  soft+=(sampleBlack(uv+f)+sampleBlack(uv-f)+sampleBlack(uv+vec2(f.x,-f.y))+sampleBlack(uv+vec2(-f.x,f.y)))*.0625;
+ }
  vec2 g=pixel*1.1;
  vec3 halo=(sampleBlack(uv+vec2(g.x,0.))+sampleBlack(uv-vec2(g.x,0.))+sampleBlack(uv+vec2(0.,g.y))+sampleBlack(uv-vec2(0.,g.y)))*.25;
  if(cameraBlur>0.){

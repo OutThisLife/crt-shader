@@ -25,9 +25,9 @@ test('all public JavaScript APIs have usable TypeScript declarations',()=>{
     const settings:CRTSettings=resolveSettings('reference',presets.clean);
     const props:CRTImageProps={src:'/sample.png',alt:'Sample',inputMode:'photo',inputResolution:96,beam:0.5,sourceVersion:1,onError:error=>console.log(error.message)};
     createElement(CRTImage,props);
-    createElement(CRT,{preset:'reference',inputResolution:'auto',ref:createRef<PmndrsPass>()});
+    createElement(CRT,{preset:'reference',inputResolution:'auto',sourceVersion:1,ref:createRef<PmndrsPass>()});
     const a=new ThreePass({preset:'reference'}),b=new PmndrsPass({inputResolution:128});
-    a.setOptions({beam:undefined}).setSize(640,480);b.setOptions({mode:'original'});
+    a.setOptions({beam:undefined,sourceVersion:'still'}).setSize(640,480);b.setOptions({mode:'original',sourceVersion:undefined});
     a.dispose();b.dispose();
     // @ts-expect-error preset values are immutable
     PRESETS.reference.beam=0;

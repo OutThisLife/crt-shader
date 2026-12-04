@@ -1,6 +1,7 @@
 import {createWebGLPipeline} from '../webgl.js';
 import {CRTRenderer} from '../renderer.js';
 import {PRESETS} from '../presets.js';
+import {createReferenceRenderer} from './fixtures/approved-renderer.js';
 
 window.verify = async () => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
@@ -47,32 +48,41 @@ window.verify = async () => {
   failed.target=(...args)=>{if(held)throw Error('allocation failed');return held=allocate(...args)};
   let allocationRejected=false;try{failed.render(source,document.createElement('canvas'),PRESETS.reference,{width:160,height:120})}catch{allocationRejected=true}
   assert(allocationRejected&&!failed.gl.isTexture(held.t)&&!failed.gl.isFramebuffer(held.f),'partial image allocation is released');failed.dispose();
-  const reference = new CRTRenderer(), out = document.createElement('canvas');
+  const reference = createReferenceRenderer({cacheBytes:0}, window.oracleFault), out = document.createElement('canvas');
+  const reusedImage = new CRTRenderer({cacheBytes:0}), imageOut = document.createElement('canvas');
   const compare = (settings, options = {}) => {
     const input = {texture, sourceWidth: 32, sourceHeight: 24, width: 160, height: 120, sourceVersion: 1, settings, ...options};
     const frame = pipeline.render(input); checkState();
-    reference.render(source, out, {...PRESETS.reference, ...settings}, input);
+    reference.render(source, out, {...PRESETS.reference, ...settings}, {...input,sourceVersion:undefined});
+    reusedImage.render(source, imageOut, {...PRESETS.reference, ...settings}, input);
     const expected = new Uint8Array(frame.width * frame.height * 4);
     const topDown = out.getContext('2d').getImageData(0, 0, frame.width, frame.height).data;
+    const reusedPixels = imageOut.getContext('2d').getImageData(0, 0, frame.width, frame.height).data;
+    const imageMatches = reusedPixels.every((value,i)=>value===topDown[i]);
     const stride = frame.width * 4;
     for(let y=0;y<frame.height;y++)expected.set(topDown.subarray(y*stride,(y+1)*stride),(frame.height-y-1)*stride);
     const actual = read(frame);
-    assert(actual.every((v, i) => v === expected[i]), 'exact image/GPU parity: ' + JSON.stringify(options));
+    const gpuMatches = actual.every((v, i) => v === expected[i]);
+    assert(imageMatches && gpuMatches, `original shader parity: image=${imageMatches}, GPU=${gpuMatches}; ${JSON.stringify(options)}`);
     assert(gl.getError() === gl.NO_ERROR, 'no GL errors');
     return frame;
   };
   for (const settings of Object.values(PRESETS)) {
     compare(settings); compare(settings, {width: 97, height: 83, view: {origin: [3, 2], size: [19, 17]}});
+    for(const cameraBlur of [-.1,0,.001,.25,1,2.5])compare({...settings,cameraBlur});
   }
   // Each setting independently invalidates the right stages, compared with a full image render.
   const base = {...PRESETS.reference}; compare(base);
   for (const key of Object.keys(base)) { compare({...base, [key]: base[key] + .01}); compare(base); }
-  const calls = pipeline.stats.drawCalls; compare(base);
+  const calls = pipeline.stats.drawCalls, imageCalls = reusedImage.stats.drawCalls; compare(base);
   assert(pipeline.stats.drawCalls === calls, 'unchanged version reuses output');
+  assert(reusedImage.stats.drawCalls === imageCalls, 'unchanged image reuses stages without an output cache');
   compare({...base, exposure: 1.15});
   assert(pipeline.stats.drawCalls === calls + 1, 'exposure reruns optics only');
+  assert(reusedImage.stats.drawCalls === imageCalls + 1, 'image exposure reruns optics only');
   compare({...base, exposure: 1.15, beam: .3});
   assert(pipeline.stats.drawCalls === calls + 3, 'beam reruns vertical and optics');
+  assert(reusedImage.stats.drawCalls === imageCalls + 3, 'image beam reruns vertical and optics');
   const dirty = pipeline.stats.drawCalls;
   compare({...base, exposure: 1.15, beam: .3}, {sourceVersion: 2});
   assert(pipeline.stats.drawCalls === dirty + 3, 'source version reruns all stages');
@@ -85,6 +95,8 @@ window.verify = async () => {
   let rejected = false;
   try { pipeline.render({texture, sourceWidth: 0, sourceHeight: 24}); } catch { rejected = true; }
   assert(rejected, 'invalid dimensions rejected'); checkState();
+  reusedImage.invalidate(source);const invalidated=reusedImage.stats.drawCalls;compare(base);
+  assert(reusedImage.stats.drawCalls===invalidated+3,'image invalidation discards intermediate reuse');
   const owned = pipeline.render({texture,sourceWidth:32,sourceHeight:24,width:160,height:120});
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,owned.texture);
   gl.bindFramebuffer(gl.FRAMEBUFFER,owned.framebuffer);
@@ -100,7 +112,10 @@ window.verify = async () => {
   pipeline.dispose(); pipeline.dispose();
   assert(gl.isTexture(texture), 'input ownership retained');
   assert(pipeline.stats.targetBytes === 0, 'owned targets released');
-  reference.dispose();
+  const evicted=new CRTRenderer({cacheBytes:0,targetBytes:0,sourceBytes:0});
+  for(let i=0;i<3;i++)evicted.render(source,imageOut,{...base,exposure:1+i*.1},{width:160,height:120,sourceVersion:1});
+  assert(evicted.stats.drawCalls===9,'evicted targets and sources cannot be reused');evicted.dispose();
+  reference.dispose();reusedImage.dispose();
   const stale=createWebGLPipeline(gl),loss=gl.getExtension('WEBGL_lose_context');
   const lost=new Promise(resolve=>canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();resolve()},{once:true}));
   loss.loseContext();await lost;await new Promise(requestAnimationFrame);

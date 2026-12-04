@@ -58,6 +58,12 @@ After changing a canvas, increment `sourceVersion` or invalidate it. If you chan
 
 For synchronous rendering, use `new CRTRenderer({ cacheBytes, targetBytes, sourceBytes })`, then `renderer.render(source, output, resolveSettings(...), { width, height, view, sourceVersion })`. Prepare transparent inputs against black first. Omit `sourceVersion` to refresh input each call without output caching, or supply a stable revision to enable reuse. The runtime instead defaults to revision `0`. Call `renderer.dispose()` when finished.
 
+When source/version, crop, output size and retained targets match the last reconstruction,
+exposure/focus/color updates rerun optics only; beam/mask updates rerun vertical plus optics.
+The whole-frame cache still handles previously rendered settings. Interleaving other images or
+evicting targets can require a full reconstruction; cache budgets remain unchanged. `invalidate`
+also discards affected stage reuse. React and the shared runtime use this same renderer.
+
 ## React
 
 ```jsx
