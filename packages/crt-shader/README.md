@@ -57,6 +57,7 @@ Install the peers for your adapter:
 | --- | --- | --- |
 | `crt-shader` | `createRuntime`, `acquireRuntime`, `CRTRenderer`, `prepareInput`, `downsamplePhoto`, `resolveSettings`, `PRESETS` | None |
 | `crt-shader/presets` | `PRESETS` | None |
+| `crt-shader/webgl` | `createWebGLPipeline` | None |
 | `crt-shader/react` | `CRTImage` | `react` |
 | `crt-shader/three` | `CRTPass` | `three` |
 | `crt-shader/postprocessing` | `CRTPass` | `three`, `postprocessing` |

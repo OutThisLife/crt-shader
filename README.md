@@ -56,6 +56,7 @@ try {
 | Import | Use | Guide |
 | --- | --- | --- |
 | `crt-shader` | Image preparation, runtime, `CRTRenderer`, presets | [Vanilla JavaScript](https://crt-shader.vercel.app/guides/vanilla/) |
+| `crt-shader/webgl` | Borrowed-context texture pipeline with stage reuse | [WebGL textures](https://crt-shader.vercel.app/guides/webgl/) |
 | `crt-shader/react` | `<CRTImage>` for still images | [React](https://crt-shader.vercel.app/guides/react/) |
 | `crt-shader/three` | `CRTPass` for Three's native `EffectComposer` | [Three.js](https://crt-shader.vercel.app/guides/three/) |
 | `crt-shader/postprocessing` | `CRTPass` for the pmndrs composer | [pmndrs](https://crt-shader.vercel.app/guides/postprocessing/) |
