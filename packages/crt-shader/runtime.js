@@ -18,6 +18,7 @@ export function createRuntime({frameBudget=8,imageBytes=16*1024**2,...rendererOp
     for(const job of jobs.values()){
       if(job.signal?.aborted){settle(job,cancelled());continue;}
       try{
+        if(renderer?.disposed||renderer?.gl.isContextLost()){renderer.dispose();renderer=null;}
         renderer??=new CRTRenderer(rendererOptions);
         renderer.render(job.source,job.output,job.state,job);settle(job);
       }catch(error){settle(job,error);}

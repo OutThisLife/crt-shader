@@ -18,6 +18,8 @@ export class CRTRenderer {
     this.targets=new ByteCache(targetBytes,({texture,framebuffer})=>{gl.deleteTexture(texture);gl.deleteFramebuffer(framebuffer);});
     this.counters={renders:0,cacheHits:0,drawCalls:0,sourceUploads:0,targetAllocations:0};
     this.backend=createWebGLBackend(gl,this.counters);
+    this.onContextLost=()=>this.dispose();
+    this.canvas.addEventListener('webglcontextlost',this.onContextLost);
   }
   texture(){
     const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -41,7 +43,8 @@ export class CRTRenderer {
     output.getContext('2d').drawImage(source,0,0);
   }
   render(source,output,state,{view=null,width=output.width,height=output.height,sourceVersion}={}){
-    if(this.disposed)throw new Error('CRT renderer has been disposed.');
+    if(this.gl.isContextLost())this.dispose();
+    if(this.disposed)throw new Error('CRT renderer is disposed or its context was lost; recreate it.');
     validateSourceVersion(sourceVersion);
     const gl=this.gl;
     const sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
@@ -71,6 +74,7 @@ export class CRTRenderer {
     const plan=planReconstruction(previous,sourceVersion===undefined?null:[source,sourceVersion,input,...targets],
       [sw,sh,width,height,...origin,...size],state,!resized);
     renderReconstruction(plan,input.t,[...targets,null],state,this.backend);
+    if(gl.isContextLost()){this.dispose();throw new Error('CRT context was lost during rendering; recreate the renderer.');}
     this.copy(this.canvas,output,width,height);this.counters.renders++;
     if(!this.sources.set(id,input,sw*sh*4))gl.deleteTexture(input.t);
     for(let i=0;i<targets.length;i++)if(!this.targets.set(targetKeys[i],targets[i],targets[i].width*targets[i].height*(this.floatTargets?8:4))){gl.deleteTexture(targets[i].texture);gl.deleteFramebuffer(targets[i].framebuffer);}
@@ -83,8 +87,9 @@ export class CRTRenderer {
   }
   dispose(){
     if(this.disposed)return;this.disposed=true;this.previous=null;
+    this.canvas.removeEventListener('webglcontextlost',this.onContextLost);
     this.outputs.clear();this.sources.clear();this.targets.clear();
     this.backend.dispose();this.canvas.width=this.canvas.height=1;
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    if(!this.gl.isContextLost())this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

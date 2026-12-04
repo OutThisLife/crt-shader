@@ -1,5 +1,6 @@
 import {createWebGLPipeline} from '../webgl.js';
 import {CRTRenderer} from '../renderer.js';
+import {createRuntime} from '../runtime.js';
 import {PRESETS} from '../presets.js';
 import {createReferenceRenderer} from './fixtures/approved-renderer.js';
 
@@ -48,7 +49,7 @@ window.verify = async () => {
   failed.target=(...args)=>{if(held)throw Error('allocation failed');return held=allocate(...args)};
   let allocationRejected=false;try{failed.render(source,document.createElement('canvas'),PRESETS.reference,{width:160,height:120})}catch{allocationRejected=true}
   assert(allocationRejected&&!failed.gl.isTexture(held.texture)&&!failed.gl.isFramebuffer(held.framebuffer),'partial image allocation is released');failed.dispose();
-  const reference = createReferenceRenderer({cacheBytes:0}, window.oracleFault), out = document.createElement('canvas');
+  const reference = createReferenceRenderer(window.oracleFault), out = document.createElement('canvas');
   const reusedImage = new CRTRenderer({cacheBytes:0}), imageOut = document.createElement('canvas');
   const compare = (settings, options = {}) => {
     const input = {texture, sourceWidth: 32, sourceHeight: 24, width: 160, height: 120, sourceVersion: 1, settings, ...options};
@@ -153,5 +154,34 @@ window.verify = async () => {
   try{stale.render({texture:renewed,sourceWidth:1,sourceHeight:1})}catch(error){staleRejected=error.message.includes('recreate')}
   assert(staleRejected,'pre-loss pipeline stays invalid after context restoration');stale.dispose();
   const fresh=createWebGLPipeline(gl);fresh.render({texture:renewed,sourceWidth:1,sourceHeight:1});fresh.dispose();gl.deleteTexture(renewed);
+  const lostImage=new CRTRenderer(),lostOutput=document.createElement('canvas');
+  lostImage.render(source,lostOutput,base,{width:160,height:120,sourceVersion:1});
+  const imageLoss=lostImage.gl.getExtension('WEBGL_lose_context');
+  const preservedPixels=lostOutput.getContext('2d').getImageData(0,0,160,120).data;
+  const imageDraw=lostImage.backend.draw;
+  lostImage.backend.draw=(...args)=>{imageDraw(...args);imageLoss.loseContext();};
+  let interrupted=false;
+  try{lostImage.render(source,lostOutput,{...base,exposure:base.exposure+.1},{width:160,height:120,sourceVersion:1});}catch{interrupted=true;}
+  assert(interrupted&&lostImage.stats.cacheBytes===0,'interrupted image render rejects without caching blank output');
+  assert(lostOutput.getContext('2d').getImageData(0,0,160,120).data.every((v,i)=>v===preservedPixels[i]),'interrupted render preserves the displayed frame');
+  let imageRejected=false;
+  try{lostImage.render(source,lostOutput,base,{width:160,height:120,sourceVersion:1});}catch{imageRejected=true;}
+  assert(imageRejected,'lost image context cannot serve cached success');
+  lostImage.dispose();
+  const runtime=createRuntime(),runtimeOutput=document.createElement('canvas');
+  const request={source,output:runtimeOutput,width:160,height:120};
+  const getContext=HTMLCanvasElement.prototype.getContext;let runtimeGL;
+  HTMLCanvasElement.prototype.getContext=function(type,...options){
+    const context=getContext.call(this,type,...options);if(type==='webgl2')runtimeGL=context;return context;
+  };
+  try{await runtime.render(request);}finally{HTMLCanvasElement.prototype.getContext=getContext;}
+  const runtimePixels=runtimeOutput.getContext('2d').getImageData(0,0,160,120).data;
+  const runtimeLost=new Promise(resolve=>runtimeGL.canvas.addEventListener('webglcontextlost',resolve,{once:true}));
+  runtimeGL.getExtension('WEBGL_lose_context').loseContext();await runtimeLost;
+  await runtime.render({...request,settings:{exposure:1.1}});
+  await runtime.render(request);
+  assert(runtimeOutput.getContext('2d').getImageData(0,0,160,120).data.every((v,i)=>v===runtimePixels[i]),'runtime replaces lost context without caching blank output');
+  assert(runtime.stats.drawCalls===4&&runtime.stats.sourceUploads===1,'runtime resumes with one fresh context and reusable stages');
+  runtime.dispose();
   return result;
 };
