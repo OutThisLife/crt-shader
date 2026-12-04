@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Peach · CRT before / after</title>
+</head>
+<body>
+  <header>
+    <a href="/">crt-shader</a>
+    <div class="controls">
+      <label>View <select id="view"><option value="overlay">Overlay</option><option value="side">Side by side</option></select></label>
+      <label>Framing <select id="framing"><option value="reference">Face detail</option><option value="peach">Whole sprite</option></select></label>
+      <label>Preset <select id="preset"></select></label>
+      <label class="exposure">Exposure <input id="exposure" type="range" min="0.5" max="2" step="0.01" value="1"><output id="exposure-value">1.00</output></label>
+    </div>
+  </header>
+  <main class="peach">
+    <h1>Princess Peach · before / after</h1>
+    <p>The same sprite, framing and settings. Move exposure to compare the rendering work.</p>
+    <section id="overlay" aria-label="Image overlay comparison">
+      <div class="controls overlay-controls">
+        <label>Base <select id="base-layer"></select></label>
+        <label>Top <select id="top-layer"></select></label>
+        <label class="exposure">Top opacity <input id="opacity" type="range" min="0" max="100" step="1" value="50"><output id="opacity-value">50%</output></label>
+        <label><input id="invert" type="checkbox" checked> Invert top</label>
+      </div>
+      <div class="overlay-stage"><canvas id="overlay-base" aria-label="Base comparison layer"></canvas><canvas id="overlay-top" aria-label="Top comparison layer"></canvas></div>
+      <p class="note" id="overlay-note">At 50% opacity with inversion, matching pixels cancel to gray.</p>
+    </section>
+    <div class="peach-panels" hidden>
+      <figure><figcaption>Source pixels</figcaption><canvas id="pixels" aria-label="Peach source pixels"></canvas></figure>
+      <figure><figcaption>Before · full reconstruction</figcaption><canvas id="before" aria-label="Peach with every CRT stage recomputed"></canvas><output id="before-work"></output></figure>
+      <figure><figcaption>After · GPU texture pipeline</figcaption><canvas id="after" aria-label="Peach through the new CRT GPU pipeline"></canvas><output id="after-work"></output></figure>
+    </div>
+    <p id="status" role="status">Loading Peach…</p>
+    <details>
+      <summary>Original CRT photograph</summary>
+      <figure class="photo"><img src="/gallery/assets/reference-head.png" width="423" height="257" alt="Princess Peach photographed on a CRT display"><figcaption>CRTpixels photograph, reproduced by <a href="https://datagubbe.se/crt/">Datagubbe</a>. This is a photograph, not shader output. The <a href="https://datagubbe.se/crt2/">source sprite</a> has palette and pixel differences from the photographed version.</figcaption></figure>
+    </details>
+    <p class="note">The optimization preserves the appearance. Counts are CRT reconstruction passes per update, excluding presentation; they are not FPS.</p>
+  </main>
+  <script type="module" src="/src/peach.js"></script>
+</body>
+</html>

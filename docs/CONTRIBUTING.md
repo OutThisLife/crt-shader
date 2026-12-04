@@ -7,7 +7,7 @@ The library is in `packages/crt-shader`, runnable examples in `examples`, and do
 
 ## Frozen code and generated files
 
-Leave [`shaders.js`](https://github.com/OutThisLife/crt-shader/blob/main/packages/crt-shader/shaders.js) and [`presets.js`](https://github.com/OutThisLife/crt-shader/blob/main/packages/crt-shader/presets.js) unchanged during packaging or optimization, including formatting and numeric values. Visual changes require explicit approval and before/after review. Start performance work with redundant uploads, allocations and scheduling.
+Keep [`presets.js`](https://github.com/OutThisLife/crt-shader/blob/main/packages/crt-shader/presets.js) and the original shader oracle in `packages/crt-shader/tests/fixtures/approved-shaders.js` byte-identical. Start performance work with redundant uploads, allocations and scheduling. Authorized shader optimizations must preserve exact pixels against that oracle and pass the Peach overlay review; visual changes require explicit approval. Do not retune calibrated values to hide sampling or color errors.
 
 `pnpm build:glsl` runs [`scripts/export-glsl.mjs`](https://github.com/OutThisLife/crt-shader/blob/main/scripts/export-glsl.mjs) to generate `packages/crt-shader/glsl/`. Packaging also copies [`docs/agents/PORTING.md`](/agents/PORTING/) into the package. Edit the source files, not generated copies.
 
@@ -36,6 +36,12 @@ Use `pnpm run pack`; `pnpm pack` invokes pnpm's built-in command on the private 
 
 Browser tests require WebGL 2. Install Chromium with `pnpm exec playwright install chromium`, or use an installed Chrome with `CRT_TEST_BROWSER_CHANNEL=chrome pnpm test`. Report skipped tests and unavailable WebGL contexts.
 
+For the reconstruction/ownership contract on other engines, install `firefox webkit` with Playwright,
+then run `CRT_TEST_BROWSER=firefox node --test packages/crt-shader/tests/webgl-browser.test.mjs`
+(or `webkit`). This checks float and RGBA8 reconstruction against the original shader and proves
+the independent draw-loop oracle detects injected color and stage-sizing faults. Playwright WebKit is not a physical iPhone or the
+shipping Safari browser; report the actual engine and device tested.
+
 ## Documentation
 
 The [live site](https://crt-shader.vercel.app/) uses [Astro Starlight](https://starlight.astro.build/), configured in `docs/astro.config.mjs`. The dev server requires port `3000` to be free.
@@ -61,7 +67,7 @@ Releases use [Changesets](https://changesets.dev/guide/automating) and GitHub Ac
 ### Contributing a package change
 
 1. Run `pnpm changeset`, select `crt-shader`, choose the version bump and write a user-facing release note. Commit the generated `.changeset/*.md` with your change. Use **patch** for compatible fixes, **minor** for compatible additions, and **major** for breaking changes. Tests, workflow changes and site-only docs do not need a changeset.
-2. CI builds the examples and docs, runs the complete Node/Chrome test suite, and installs the packed package in a clean consumer to verify types, optional peers and browser integrations. Shader and preset checks still enforce the approved source bytes.
+2. CI builds the examples and docs, runs the complete Node/Chrome test suite, and installs the packed package in a clean consumer to verify types, optional peers and browser integrations. Hash checks lock the original shader oracle and presets; browser checks enforce reconstruction parity.
 3. After merging to `main`, the release workflow opens or updates `changeset-release/main`. Changesets updates the package version and `packages/crt-shader/CHANGELOG.md`; the version script also refreshes the lockfile. Private workspaces are not released.
 4. Review the generated release PR and its CI run before merging. Its merge runs verification again, packs the release, and publishes those tarballs from a separate job using npm OIDC. Only that job has `id-token: write`; no npm token is stored in GitHub.
 5. Check the npm version/provenance and the generated GitHub release after publication. Future workspace release tags use `crt-shader@<version>`; the existing `v1.0.0` release is preserved.

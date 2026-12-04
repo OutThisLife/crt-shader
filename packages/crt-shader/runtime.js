@@ -18,6 +18,7 @@ export function createRuntime({frameBudget=8,imageBytes=16*1024**2,...rendererOp
     for(const job of jobs.values()){
       if(job.signal?.aborted){settle(job,cancelled());continue;}
       try{
+        if(renderer?.disposed||renderer?.gl.isContextLost()){renderer.dispose();renderer=null;}
         renderer??=new CRTRenderer(rendererOptions);
         renderer.render(job.source,job.output,job.state,job);settle(job);
       }catch(error){settle(job,error);}
@@ -50,7 +51,7 @@ export function createRuntime({frameBudget=8,imageBytes=16*1024**2,...rendererOp
       const forget=()=>{if(loading.get(key)===promise)loading.delete(key);};promise.then(forget,forget);return promise;
     },
     invalidate(source){renderer?.invalidate(source);},
-    get stats(){return {renders:0,cacheHits:0,drawCalls:0,sourceUploads:0,targetAllocations:0,cacheBytes:0,targetBytes:0,sourceBytes:0,...renderer?.stats,queued:jobs.size,contexts:renderer&&!disposed?1:0,imageBytes:images.bytes,disposed};},
+    get stats(){return {renders:0,cacheHits:0,drawCalls:0,sourceUploads:0,targetAllocations:0,cacheBytes:0,targetBytes:0,sourceBytes:0,...renderer?.stats,queued:jobs.size,contexts:renderer&&!renderer.disposed&&!renderer.gl.isContextLost()&&!disposed?1:0,imageBytes:images.bytes,disposed};},
     dispose(){
       if(disposed)return;disposed=true;if(frame)cancelAnimationFrame(frame);frame=0;
       for(const job of jobs.values())settle(job,cancelled());renderer?.dispose();images.clear();loading.clear();

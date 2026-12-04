@@ -57,6 +57,7 @@ Install the peers for your adapter:
 | --- | --- | --- |
 | `crt-shader` | `createRuntime`, `acquireRuntime`, `CRTRenderer`, `prepareInput`, `downsamplePhoto`, `resolveSettings`, `PRESETS` | None |
 | `crt-shader/presets` | `PRESETS` | None |
+| `crt-shader/webgl` | `createWebGLPipeline` | None |
 | `crt-shader/react` | `CRTImage` | `react` |
 | `crt-shader/three` | `CRTPass` | `three` |
 | `crt-shader/postprocessing` | `CRTPass` | `three`, `postprocessing` |
@@ -71,6 +72,8 @@ React browser apps also need a renderer such as `react-dom`. Use versions compat
 Scene adapters default to `inputResolution="auto"`, which downsamples. For native-resolution CRT, use a number at least as large as the input buffer's longest edge. `mode="original"` bypasses reconstruction and downsampling.
 
 Output is opaque RGB on a black matte. Scene adapters borrow your WebGL renderer and targets; the image runtime owns a separate WebGL context and copies frames to 2D canvases. The pipeline requires WebGL 2. Wide-gamut output and transparent pass-through are unsupported.
+
+All adapters share one reconstruction executor and the same shader equations. Image and texture rendering also share the WebGL drawing backend; Three uses its own renderer for GPU resources and color handling. Native Metal/iOS and WebGPU backends are not implemented; their ports must translate the shaders and verify the stage contract.
 
 ## Guides and examples
 

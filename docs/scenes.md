@@ -70,6 +70,7 @@ Use the peer versions in [the package manifest](https://github.com/OutThisLife/c
 | `preset` | `'reference'` | `reference`, `clean`, `soft`, `photoSoft` |
 | `inputResolution` | `'auto'` | Positive integer longest edge, or the CSS-size policy below |
 | `mode` | `'crt'` | Reconstruction; `'pixelated'` inspects the prepared input; `'original'` bypasses both preparation and CRT |
+| `sourceVersion` | omitted | String/finite-number revision for unchanged input pixels; omit for live scenes |
 | [Scalar settings](/options) | preset values | Direct numeric options/props; `aspect` does not stretch scene geometry |
 
 Auto selects `max(32, ceil((CSSLongestEdge / 384 * 32) / 8) * 8)`, clamped to native input dimensions. It uses the renderer's logical CSS size, excluding DPR. The other edge is rounded proportionally; the displayed rectangle is unchanged.
@@ -82,7 +83,27 @@ To keep native resolution, set `inputResolution` to a positive integer at least 
 
 `crt.setOptions(partial)` patches options and returns the pass. `undefined` clears an override. Preset changes preserve numeric overrides; mode changes preserve settings. Unknown keys, invalid modes and non-positive/non-integer fixed resolutions are rejected.
 
-`inputSize` reports the last prepared dimensions, or original dimensions in original mode. `stats` includes it plus physical `outputSize`, cumulative `renders`, `drawCalls`, `targetAllocations`, current `targets`, last-frame `preparationPasses`, `floatTargets` (`null` before initialization), and `disposed`. It does not measure FPS or GPU time.
+`inputSize` reports the last prepared dimensions, or original dimensions in original mode. `stats` includes it plus physical `outputSize`, cumulative `renders`, `drawCalls`, `stageDraws` (horizontal/vertical/optics), `targetAllocations`, current `targets`, last-frame `preparationPasses`, `floatTargets` (`null` before initialization), and `disposed`. It does not measure FPS or GPU time.
+
+### Reusing a stable scene
+
+`crt.setOptions({sourceVersion: revision})`, or `<CRT sourceVersion={revision} />`, promises that
+the incoming texture's pixels remain unchanged until the revision changes. Advance it for every
+camera, scene, animation or upstream-effect change. Omit it for continually changing scenes;
+the adapter cannot infer texture updates from Three's texture identity/version alone.
+
+With unchanged input and geometry, exposure/focus/color updates skip preparation and both
+reconstruction stages before optics. Beam/mask updates rerun vertical and optics. Source,
+preparation-size or input-color changes invalidate reuse. Source identity changes also invalidate
+reuse, so a composer that alternates input buffers may not benefit.
+
+Borrowed output buffers may be overwritten by the composer. The terminal optics pass still
+refreshes them even when all settings match; linear offscreen output can reuse its owned encoded
+result and perform only the decode copy. Preparation and presentation are separate from the
+three CRT reconstruction passes. Pixelated mode can reuse preparation and preserve unchanged
+CRT stages. Context loss and renderer replacement release owned GPU resources and cached stage
+state. Calls while the context is lost skip rendering; the next valid render rebuilds the CRT
+resources. The host remains responsible for its input buffers and scene resources.
 
 ## Color, alpha and ownership
 

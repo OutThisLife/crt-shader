@@ -56,6 +56,7 @@ try {
 | Import | Use | Guide |
 | --- | --- | --- |
 | `crt-shader` | Image preparation, runtime, `CRTRenderer`, presets | [Vanilla JavaScript](https://crt-shader.vercel.app/guides/vanilla/) |
+| `crt-shader/webgl` | Borrowed-context texture pipeline with stage reuse | [WebGL textures](https://crt-shader.vercel.app/guides/webgl/) |
 | `crt-shader/react` | `<CRTImage>` for still images | [React](https://crt-shader.vercel.app/guides/react/) |
 | `crt-shader/three` | `CRTPass` for Three's native `EffectComposer` | [Three.js](https://crt-shader.vercel.app/guides/three/) |
 | `crt-shader/postprocessing` | `CRTPass` for the pmndrs composer | [pmndrs](https://crt-shader.vercel.app/guides/postprocessing/) |
@@ -65,6 +66,12 @@ try {
 Images preserve native pixels by default; photo downsampling is opt-in. Scene adapters default to `inputResolution="auto"`, which downsamples the rendered scene. For native-resolution CRT, set a numeric resolution at least as large as the input buffer's longest edge. See [scene input sizing](https://crt-shader.vercel.app/scenes/#input-resolution-and-modes).
 
 The effect processes full frames with opaque RGB output on a black matte.
+
+Versioned inputs reuse unchanged reconstruction stages across the texture, image and scene
+adapters. For a local visual check, `pnpm dev` serves `/peach.html`: original shader versus
+optimized output, with selectable layers, opacity and inversion. Browser checks compare both
+against the retained original shader, including RGBA8 fallback. This does not establish native
+Metal/WebGPU support or a frame-rate guarantee on untested devices.
 
 For custom integrations, see the [GLSL reference](docs/glsl.md) and [porting guide](https://crt-shader.vercel.app/agents/PORTING/).
 

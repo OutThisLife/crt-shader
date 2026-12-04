@@ -58,6 +58,14 @@ After changing a canvas, increment `sourceVersion` or invalidate it. If you chan
 
 For synchronous rendering, use `new CRTRenderer({ cacheBytes, targetBytes, sourceBytes })`, then `renderer.render(source, output, resolveSettings(...), { width, height, view, sourceVersion })`. Prepare transparent inputs against black first. Omit `sourceVersion` to refresh input each call without output caching, or supply a stable revision to enable reuse. The runtime instead defaults to revision `0`. Call `renderer.dispose()` when finished.
 
+When source/version, crop, output size and retained targets match the last reconstruction,
+exposure/focus/color updates rerun optics only; beam/mask updates rerun vertical plus optics.
+The whole-frame cache still handles previously rendered settings. Interleaving other images or
+evicting targets can require a full reconstruction; cache budgets remain unchanged. `invalidate`
+also discards affected stage reuse. Failed renders clear reuse before resizing or uploading, and
+unversioned inputs or evicted resources are not retained for stage reuse. Revisions must be
+strings or finite numbers. React and the shared runtime use this same renderer.
+
 ## React
 
 ```jsx
@@ -111,5 +119,7 @@ Inputs use display-encoded RGB. Preparation composites transparency on black; ou
 | `sourceBytes` | `16 MiB` | GPU source textures |
 
 Budgets exclude mounted originals, prepared inputs, output canvases and transient buffers. Lazy loading retains images once visible; virtualize or unmount them in long feeds.
+
+After context loss, the image runtime discards GPU caches and creates a fresh renderer on the next render request. GPU counters reset with the new renderer; `contexts` excludes lost or disposed contexts. An interrupted render rejects; submit it again to retry. Direct `CRTRenderer` users must create a new instance after context loss.
 
 Diagnostics include `renders`, `cacheHits`, `drawCalls`, `sourceUploads`, `targetAllocations`, `cacheBytes`, `targetBytes`, `sourceBytes`, plus runtime `queued`, `contexts`, `imageBytes` and `disposed`.

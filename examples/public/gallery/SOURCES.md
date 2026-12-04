@@ -44,4 +44,4 @@ Sample photos supplied by [Lorem Picsum](https://picsum.photos/), with original 
 
 `presets.js` exports four immutable presets: Soft, Clean, Photo soft, Reference. Reference is the approved Article crisp preset, unchanged. UI adjustments operate on copies; Reset restores the frozen values.
 
-`shaders.js` preserves the approved GLSL verbatim. `calibration/approved-reference.html` preserves the approved single-image page. The first gallery row uses the original fixed registration and 423 × 257 framebuffer so its pixels can be compared directly. All remaining rows apply the same selected shader to their own input, without the Peach crop.
+`shaders.js` preserves the approved reconstruction equations while skipping unused focus samples when camera blur supplies the result. The original GLSL is retained in `packages/crt-shader/tests/fixtures/approved-shaders.js` as a hash-locked pixel oracle. The first gallery row uses the original fixed registration and 423 × 257 framebuffer so its pixels can be compared directly. All remaining rows apply the same selected shader to their own input, without the Peach crop.

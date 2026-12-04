@@ -8,7 +8,7 @@ test('one package exposes isolated engine adapters and portable shader sources',
   assert.ok(existsSync(new URL('package.json',root)),'The publishable crt-shader package must exist');
   const pkg=JSON.parse(readFileSync(new URL('package.json',root),'utf8'));
   assert.equal(pkg.name,'crt-shader');
-  for(const name of ['.','./glsl','./presets','./react','./three','./postprocessing','./r3f']){
+  for(const name of ['.','./glsl','./webgl','./presets','./react','./three','./postprocessing','./r3f']){
     assert.ok(pkg.exports[name]?.import,`Missing ${name} export`);
     assert.ok(existsSync(new URL(pkg.exports[name].import,root)));
     assert.ok(existsSync(new URL(pkg.exports[name].types,root)));
@@ -16,7 +16,7 @@ test('one package exposes isolated engine adapters and portable shader sources',
   assert.equal(pkg.exports['./glsl/*'],'./glsl/*');
   const shader=await import(new URL(pkg.exports['./glsl'].import,root));
   for(const name of ['vertex','horizontal','vertical','optics'])assert.match(shader[name],/^#version 300 es/);
-  assert.equal(createHash('sha256').update(readFileSync(new URL('shaders.js',root))).digest('hex'),'59ab9fc09461cd2ecde62a8d9ca57ff1d4c1acf653b325a9b31079884b411ed4','Approved shader source stays byte-identical');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('tests/fixtures/approved-shaders.js',root))).digest('hex'),'59ab9fc09461cd2ecde62a8d9ca57ff1d4c1acf653b325a9b31079884b411ed4','Approved shader oracle stays byte-identical; browser checks compare optimized pixels against it');
   assert.equal(createHash('sha256').update(readFileSync(new URL('presets.js',root))).digest('hex'),'effe4e721774cfd5761af8862ecbd8838a9b43934f791a4f657c922f24f19736','Approved presets stay byte-identical');
 });
 

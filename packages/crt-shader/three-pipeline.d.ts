@@ -1,5 +1,5 @@
 import type {WebGLRenderer, WebGLRenderTarget} from 'three';
-import type {CRTPreset, CRTSettings} from './index.js';
+import type {CRTPreset, CRTSettings, CRTSourceVersion} from './index.js';
 
 export type CRTMode = 'crt' | 'pixelated' | 'original';
 export interface CRTSize {width: number; height: number;}
@@ -9,10 +9,14 @@ export interface CRTOptions extends Partial<CRTSettings> {
   inputResolution?: 'auto' | number;
   /** Keep the pass enabled; original bypasses preprocessing and reconstruction. */
   mode?: CRTMode;
+  /** Opt into reuse only while input pixels stay unchanged. Advance for every scene/camera/input change; omit for live scenes. */
+  sourceVersion?: CRTSourceVersion;
 }
 export interface CRTGPUStats {
   renders: number;
   drawCalls: number;
+  /** Accumulated horizontal, vertical and optics draws, excluding preparation/presentation. */
+  stageDraws: number[];
   targetAllocations: number;
   /** Number of preparation stages in the last frame, not an accumulated count. */
   preparationPasses: number;
