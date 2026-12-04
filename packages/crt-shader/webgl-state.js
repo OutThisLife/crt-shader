@@ -10,12 +10,14 @@ export function preserveState(gl) {
   const flags = [gl.BLEND, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.SCISSOR_TEST, gl.CULL_FACE, gl.RASTERIZER_DISCARD,
     gl.SAMPLE_ALPHA_TO_COVERAGE, gl.SAMPLE_COVERAGE, gl.DITHER].map(flag => [flag, gl.isEnabled(flag)]);
   return () => {
+    if (gl.isContextLost()) return;
     for (const [flag, enabled] of flags) enabled ? gl.enable(flag) : gl.disable(flag);
-    gl.colorMask(...mask); gl.viewport(...viewport);
+    if (mask) gl.colorMask(...mask);
+    if (viewport) gl.viewport(...viewport);
     gl.useProgram(program); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, unpack);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, draw && gl.isFramebuffer(draw) ? draw : null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read && gl.isFramebuffer(read) ? read : null);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture && gl.isTexture(texture) ? texture : null); gl.bindSampler(0, sampler);
-    gl.activeTexture(active);
+    if (active != null) gl.activeTexture(active);
   };
 }
 
