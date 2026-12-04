@@ -1,7 +1,7 @@
 import {createPrograms} from './webgl-resources.js';
 
 // Drawing only: the host owns targets, input uploads and shared-context state restoration.
-export function createWebGLBackend(gl, counters, fragments) {
+export function createWebGLBackend(gl, counters) {
   let programs = [], vao, buffer, geometry, settings;
   const samplers = [];
   function dispose() {
@@ -12,7 +12,7 @@ export function createWebGLBackend(gl, counters, fragments) {
     programs = []; samplers.length = 0; vao = buffer = null;
   }
   try {
-    programs = createPrograms(gl, fragments);
+    programs = createPrograms(gl);
     vao = gl.createVertexArray(); buffer = gl.createBuffer();
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);

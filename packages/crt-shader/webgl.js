@@ -50,7 +50,7 @@ export function createWebGLPipeline(gl, {mipmaps = false} = {}) {
       if (plan.first === 3) { counters.cacheHits++; return {...targets[2], version}; }
       const restore = preserveState(gl);
       try {
-        prepareDraw(gl); gl.activeTexture(gl.TEXTURE0);
+        prepareDraw(gl);
         const dimensions = [[width, sourceHeight], [width, height], [width, height]];
         for (let i = 0; i < 3; i++) {
           const [w, h] = dimensions[i], old = targets[i];

@@ -39,7 +39,7 @@ Browser tests require WebGL 2. Install Chromium with `pnpm exec playwright insta
 For the reconstruction/ownership contract on other engines, install `firefox webkit` with Playwright,
 then run `CRT_TEST_BROWSER=firefox node --test packages/crt-shader/tests/webgl-browser.test.mjs`
 (or `webkit`). This checks float and RGBA8 reconstruction against the original shader and proves
-the comparison detects an injected color fault. Playwright WebKit is not a physical iPhone or the
+the independent draw-loop oracle detects injected color and stage-sizing faults. Playwright WebKit is not a physical iPhone or the
 shipping Safari browser; report the actual engine and device tested.
 
 ## Documentation

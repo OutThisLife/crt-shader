@@ -30,7 +30,7 @@ function dispose() {
 try {
   await photograph.decode();
   const {source} = await prepareGalleryInput(rows.get('peach'));
-  imageRenderer = createReferenceRenderer({cacheBytes:0});
+  imageRenderer = createReferenceRenderer();
   gl = after.getContext('webgl2', {alpha:false, antialias:false, preserveDrawingBuffer:true});
   if (!gl) throw new Error('WebGL 2 is unavailable.');
   texture = gl.createTexture();
