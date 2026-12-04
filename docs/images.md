@@ -120,6 +120,6 @@ Inputs use display-encoded RGB. Preparation composites transparency on black; ou
 
 Budgets exclude mounted originals, prepared inputs, output canvases and transient buffers. Lazy loading retains images once visible; virtualize or unmount them in long feeds.
 
-After context loss, the image runtime discards GPU caches and creates a fresh renderer on the next render request. An interrupted render rejects; submit it again to retry. Direct `CRTRenderer` users must create a new instance after context loss.
+After context loss, the image runtime discards GPU caches and creates a fresh renderer on the next render request. GPU counters reset with the new renderer; `contexts` excludes lost or disposed contexts. An interrupted render rejects; submit it again to retry. Direct `CRTRenderer` users must create a new instance after context loss.
 
 Diagnostics include `renders`, `cacheHits`, `drawCalls`, `sourceUploads`, `targetAllocations`, `cacheBytes`, `targetBytes`, `sourceBytes`, plus runtime `queued`, `contexts`, `imageBytes` and `disposed`.

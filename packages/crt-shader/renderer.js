@@ -11,15 +11,17 @@ export class CRTRenderer {
     this.canvas=document.createElement('canvas');
     const gl=this.gl=this.canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
     if(!gl)throw new Error('WebGL 2 is unavailable.');
-    this.floatTargets=!!gl.getExtension('EXT_color_buffer_float');
-    this.ids=new WeakMap();this.nextId=0;this.disposed=false;this.previous=null;
-    this.outputs=new ByteCache(cacheBytes,({canvas})=>{canvas.width=canvas.height=1;});
-    this.sources=new ByteCache(sourceBytes,({t})=>gl.deleteTexture(t));
-    this.targets=new ByteCache(targetBytes,({texture,framebuffer})=>{gl.deleteTexture(texture);gl.deleteFramebuffer(framebuffer);});
-    this.counters={renders:0,cacheHits:0,drawCalls:0,sourceUploads:0,targetAllocations:0};
-    this.backend=createWebGLBackend(gl,this.counters);
-    this.onContextLost=()=>this.dispose();
-    this.canvas.addEventListener('webglcontextlost',this.onContextLost);
+    try{
+      this.floatTargets=!!gl.getExtension('EXT_color_buffer_float');
+      this.ids=new WeakMap();this.nextId=0;this.disposed=false;this.previous=null;
+      this.outputs=new ByteCache(cacheBytes,({canvas})=>{canvas.width=canvas.height=1;});
+      this.sources=new ByteCache(sourceBytes,({t})=>gl.deleteTexture(t));
+      this.targets=new ByteCache(targetBytes,({texture,framebuffer})=>{gl.deleteTexture(texture);gl.deleteFramebuffer(framebuffer);});
+      this.counters={renders:0,cacheHits:0,drawCalls:0,sourceUploads:0,targetAllocations:0};
+      this.backend=createWebGLBackend(gl,this.counters);
+      this.onContextLost=()=>this.dispose();
+      this.canvas.addEventListener('webglcontextlost',this.onContextLost);
+    }catch(error){if(!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();throw error;}
   }
   texture(){
     const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);

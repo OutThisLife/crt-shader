@@ -168,9 +168,18 @@ window.verify = async () => {
   try{lostImage.render(source,lostOutput,base,{width:160,height:120,sourceVersion:1});}catch{imageRejected=true;}
   assert(imageRejected,'lost image context cannot serve cached success');
   lostImage.dispose();
+  const getContext=HTMLCanvasElement.prototype.getContext;let failedGL;
+  HTMLCanvasElement.prototype.getContext=function(type,...options){
+    const context=getContext.call(this,type,...options);
+    if(type==='webgl2'){failedGL=context;context.createShader=()=>{throw Error('shader initialization failed');};}
+    return context;
+  };
+  let initializationRejected=false;
+  try{new CRTRenderer();}catch{initializationRejected=true;}finally{HTMLCanvasElement.prototype.getContext=getContext;}
+  assert(initializationRejected&&failedGL.isContextLost(),'failed image initialization releases its context');
   const runtime=createRuntime(),runtimeOutput=document.createElement('canvas');
   const request={source,output:runtimeOutput,width:160,height:120};
-  const getContext=HTMLCanvasElement.prototype.getContext;let runtimeGL;
+  let runtimeGL;
   HTMLCanvasElement.prototype.getContext=function(type,...options){
     const context=getContext.call(this,type,...options);if(type==='webgl2')runtimeGL=context;return context;
   };
@@ -178,6 +187,7 @@ window.verify = async () => {
   const runtimePixels=runtimeOutput.getContext('2d').getImageData(0,0,160,120).data;
   const runtimeLost=new Promise(resolve=>runtimeGL.canvas.addEventListener('webglcontextlost',resolve,{once:true}));
   runtimeGL.getExtension('WEBGL_lose_context').loseContext();await runtimeLost;
+  assert(runtime.stats.contexts===0,'lost runtime reports no live context');
   await runtime.render({...request,settings:{exposure:1.1}});
   await runtime.render(request);
   assert(runtimeOutput.getContext('2d').getImageData(0,0,160,120).data.every((v,i)=>v===runtimePixels[i]),'runtime replaces lost context without caching blank output');
