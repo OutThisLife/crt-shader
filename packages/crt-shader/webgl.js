@@ -1,4 +1,4 @@
-import {resolveSettings} from './input.js';
+import {resolveSettings, validateSourceVersion} from './input.js';
 import {createPrograms, createTarget} from './webgl-resources.js';
 import {preserveState, prepareDraw} from './webgl-state.js';
 import {sameValues, stageKeys, firstChangedStage} from './stage-state.js';
@@ -51,6 +51,7 @@ export function createWebGLPipeline(gl, {mipmaps = false} = {}) {
     render({texture, sourceWidth, sourceHeight, width = sourceWidth, height = sourceHeight,
       sourceVersion, preset = 'reference', settings = {}, view = null} = {}) {
       if (disposed || lost || gl.isContextLost()) throw new Error('CRT pipeline is disposed or its context is lost; recreate it after restoration.');
+      validateSourceVersion(sourceVersion);
       for (const n of [sourceWidth, sourceHeight, width, height]) {
         if (!Number.isInteger(n) || n < 1 || n > limit) throw new RangeError(`CRT dimensions must be integers from 1 to ${limit}.`);
       }
@@ -96,7 +97,7 @@ export function createWebGLPipeline(gl, {mipmaps = false} = {}) {
         }
         if(mipmaps) { gl.bindTexture(gl.TEXTURE_2D, targets[2].texture); gl.generateMipmap(gl.TEXTURE_2D); }
         if (gl.isContextLost()) throw new Error('CRT context was lost during rendering.');
-        previous = {texture, version: sourceVersion, geometry};
+        previous = sourceVersion === undefined ? null : {texture, version: sourceVersion, geometry};
         keys.splice(0, keys.length, ...nextKeys); counters.renders++; version++;
         return {...targets[2], version};
       } catch (error) { previous = null; throw error; }

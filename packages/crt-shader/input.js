@@ -12,6 +12,10 @@ export function resolveSettings(preset='reference',overrides={}){
   return result;
 }
 
+export function validateSourceVersion(version){
+  if(version!==undefined&&typeof version!=='string'&&!Number.isFinite(version))throw new TypeError('CRT sourceVersion must be a string or finite number.');
+}
+
 export function prepareInput(image,{inputMode='pixel',inputResolution=96}={}){
   const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height;
   if(!width||!height)throw new RangeError('Decode the image before preparing CRT input.');

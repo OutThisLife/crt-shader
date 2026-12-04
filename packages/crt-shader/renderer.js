@@ -1,4 +1,5 @@
 import {createPrograms,createTarget} from './webgl-resources.js';
+import {validateSourceVersion} from './input.js';
 import {PRESETS} from './presets.js';
 import {ByteCache} from './cache.js';
 import {sameValues,stageKeys,firstChangedStage} from './stage-state.js';
@@ -42,6 +43,7 @@ export class CRTRenderer {
   }
   render(source,output,state,{view=null,width=output.width,height=output.height,sourceVersion}={}){
     if(this.disposed)throw new Error('CRT renderer has been disposed.');
+    validateSourceVersion(sourceVersion);
     const gl=this.gl;
     const sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
     if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||!sw||!sh)throw new RangeError('CRT dimensions must be positive integers.');
@@ -50,6 +52,8 @@ export class CRTRenderer {
     const key=sourceVersion===undefined?null:JSON.stringify([id,sourceVersion,sw,sh,width,height,origin,size,...Object.keys(PRESETS.reference).map(k=>state[k])]);
     const cached=key===null?null:this.outputs.get(key);
     if(cached){this.copy(cached.canvas,output,width,height);this.counters.cacheHits++;return;}
+    const previous=this.previous;this.previous=null;
+    const resized=this.canvas.width!==width||this.canvas.height!==height;
     if(this.canvas.width!==width)this.canvas.width=width;if(this.canvas.height!==height)this.canvas.height=height;
     const targetKeys=[`${width}:${sh}:nearest`,`${width}:${height}:linear`];
     const targets=[];
@@ -65,11 +69,10 @@ export class CRTRenderer {
       finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
       Object.assign(input,{version:sourceVersion,width:sw,height:sh});this.counters.sourceUploads++;
     }
-    const geometry=[sw,sh,width,height,...origin,...size],keys=stageKeys(state),previous=this.previous;
+    const geometry=[sw,sh,width,height,...origin,...size],keys=stageKeys(state);
     const first=sourceVersion!==undefined&&previous?.source===source&&Object.is(previous.version,sourceVersion)&&
       previous.input===input&&sameValues(previous.geometry,geometry)&&sameValues(previous.targets,targets)
       ?firstChangedStage(previous.keys,keys):0;
-    this.previous=null;
     const pass=(item,texture,framebuffer,w,h)=>{
       const {program,uniforms,position}=item;gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
       gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
@@ -81,11 +84,12 @@ export class CRTRenderer {
     };
     if(first<=0)pass(this.programs[0],input.t,targets[0].f,width,sh);
     if(first<=1)pass(this.programs[1],targets[0].t,targets[1].f,width,height);
-    if(first<=2)pass(this.programs[2],targets[1].t,null,width,height);
+    if(first<=2||resized)pass(this.programs[2],targets[1].t,null,width,height);
     this.copy(this.canvas,output,width,height);this.counters.renders++;
-    this.previous={source,version:sourceVersion,input,geometry,targets,keys};
     if(!this.sources.set(id,input,sw*sh*4))gl.deleteTexture(input.t);
     for(let i=0;i<targets.length;i++)if(!this.targets.set(targetKeys[i],targets[i],targets[i].width*targets[i].height*(this.floatTargets?8:4))){gl.deleteTexture(targets[i].t);gl.deleteFramebuffer(targets[i].f);}
+    if(sourceVersion!==undefined&&this.sources.items.get(id)?.value===input&&targets.every((target,i)=>this.targets.items.get(targetKeys[i])?.value===target))
+      this.previous={source,version:sourceVersion,input,geometry,targets,keys};
     if(key!==null&&width*height*4<=this.outputs.limit&&this.outputs.limit>0){
       const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(output,0,0);
       this.outputs.set(key,{canvas,sourceId:id},width*height*4);

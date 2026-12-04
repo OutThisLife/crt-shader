@@ -100,7 +100,10 @@ reuse, so a composer that alternates input buffers may not benefit.
 Borrowed output buffers may be overwritten by the composer. The terminal optics pass still
 refreshes them even when all settings match; linear offscreen output can reuse its owned encoded
 result and perform only the decode copy. Preparation and presentation are separate from the
-three CRT reconstruction passes. Context loss discards cached stage state.
+three CRT reconstruction passes. Pixelated mode can reuse preparation and preserve unchanged
+CRT stages. Context loss and renderer replacement release owned GPU resources and cached stage
+state. Calls while the context is lost skip rendering; the next valid render rebuilds the CRT
+resources. The host remains responsible for its input buffers and scene resources.
 
 ## Color, alpha and ownership
 

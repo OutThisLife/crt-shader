@@ -9,9 +9,10 @@ import { createScene } from './scene.js';
 import { DPR } from './pattern.js';
 
 // Runs after the composer's priority-1 frame, so readiness means pixels exist.
-function Ready({ crt, onReady }) {
+function Ready({ crt, onReady, onFrame }) {
   const reported = useRef(false);
   useFrame(({ gl }) => {
+    if (crt.current?.stats.renders > 0) onFrame();
     if (!reported.current && crt.current?.stats.renders > 0) {
       reported.current = true;
       onReady(gl, crt.current);
@@ -28,7 +29,7 @@ export function mount({ source, host, preset }) {
   const crt = { current: null };
   return new Promise(resolve => {
     let options = {};
-    const update = (next = {}) => {
+    const update = (next = {}) => new Promise(onFrame => {
       options = {...options, ...next};
       root.render(h(Canvas, {
         scene: content.scene, camera: content.camera, dpr: DPR, frameloop: 'demand', flat: true,
@@ -46,13 +47,13 @@ export function mount({ source, host, preset }) {
       h(EffectComposer, { multisampling: 0, frameBufferType: HalfFloatType },
         h(ToneMapping, { mode: ToneMappingMode.LINEAR }),
         h(CRT, { ref: crt, preset, inputResolution: source.width, ...options })),
-      h(Ready, { crt, onReady: (renderer, pass) => resolve({
+      h(Ready, { crt, onFrame, onReady: (renderer, pass) => resolve({
         canvas: renderer.domElement, renderer, crt: pass,
         update,
         scene: content.scene, camera: content.camera,
         dispose() { root.unmount(); content.dispose(); },
       }) })));
-    };
+    });
     update();
   });
 }

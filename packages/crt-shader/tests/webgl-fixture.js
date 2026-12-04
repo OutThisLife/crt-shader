@@ -97,6 +97,31 @@ window.verify = async () => {
   assert(rejected, 'invalid dimensions rejected'); checkState();
   reusedImage.invalidate(source);const invalidated=reusedImage.stats.drawCalls;compare(base);
   assert(reusedImage.stats.drawCalls===invalidated+3,'image invalidation discards intermediate reuse');
+  const recovery = new CRTRenderer({cacheBytes:0}), recoveryOut = document.createElement('canvas');
+  const recoveryOptions = {width:160,height:120,sourceVersion:1};
+  recovery.render(source,recoveryOut,base,recoveryOptions);
+  const recoveryPixels = recoveryOut.getContext('2d').getImageData(0,0,160,120).data;
+  const target = recovery.target;
+  recovery.target = () => {throw Error('allocation failed');};
+  let failedResize = false;
+  try {recovery.render(source,recoveryOut,base,{...recoveryOptions,width:80,height:60});}catch{failedResize=true;}
+  recovery.target = target;
+  assert(failedResize,'resize failure was injected');
+  recovery.render(source,recoveryOut,base,recoveryOptions);
+  assert(recoveryOut.getContext('2d').getImageData(0,0,160,120).data.every((value,i)=>value===recoveryPixels[i]),'failed resize recovers original pixels');
+  recovery.canvas.width = 80;
+  recovery.render(source,recoveryOut,base,recoveryOptions);
+  assert(recoveryOut.getContext('2d').getImageData(0,0,160,120).data.every((value,i)=>value===recoveryPixels[i]),'resized drawing buffer reruns optics');
+  for(const sourceVersion of [NaN,Infinity,{},null]){
+    let invalidVersion = false;
+    try{recovery.render(source,recoveryOut,base,{...recoveryOptions,sourceVersion});}catch(error){invalidVersion=error instanceof TypeError;}
+    assert(invalidVersion,'invalid image source version rejected');
+    let invalidTextureVersion = false;
+    try{pipeline.render({texture,sourceWidth:32,sourceHeight:24,sourceVersion});}catch(error){invalidTextureVersion=error instanceof TypeError;}
+    assert(invalidTextureVersion,'invalid texture source version rejected');
+  }
+  recovery.render(source,recoveryOut,base,{...recoveryOptions,sourceVersion:undefined});
+  assert(recovery.previous===null,'mutable image does not retain stage reuse');recovery.dispose();
   const owned = pipeline.render({texture,sourceWidth:32,sourceHeight:24,width:160,height:120});
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,owned.texture);
   gl.bindFramebuffer(gl.FRAMEBUFFER,owned.framebuffer);
@@ -112,9 +137,11 @@ window.verify = async () => {
   pipeline.dispose(); pipeline.dispose();
   assert(gl.isTexture(texture), 'input ownership retained');
   assert(pipeline.stats.targetBytes === 0, 'owned targets released');
-  const evicted=new CRTRenderer({cacheBytes:0,targetBytes:0,sourceBytes:0});
-  for(let i=0;i<3;i++)evicted.render(source,imageOut,{...base,exposure:1+i*.1},{width:160,height:120,sourceVersion:1});
-  assert(evicted.stats.drawCalls===9,'evicted targets and sources cannot be reused');evicted.dispose();
+  for(const budgets of [{targetBytes:0,sourceBytes:0},{targetBytes:160*120*(reference.floatTargets?8:4)}]){
+    const evicted=new CRTRenderer({cacheBytes:0,...budgets});
+    for(let i=0;i<3;i++)evicted.render(source,imageOut,{...base,exposure:1+i*.1},{width:160,height:120,sourceVersion:1});
+    assert(evicted.stats.drawCalls===9&&evicted.previous===null,'evicted targets and sources cannot be retained or reused');evicted.dispose();
+  }
   reference.dispose();reusedImage.dispose();
   const stale=createWebGLPipeline(gl),loss=gl.getExtension('WEBGL_lose_context');
   const lost=new Promise(resolve=>canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();resolve()},{once:true}));

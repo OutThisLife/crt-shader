@@ -349,14 +349,8 @@ test('versioned scene adapters reuse stages and preserve full-render pixels', as
       const {renderer, composer, crt} = window.example;
       const gl = renderer.getContext(), checks = [];
       const render = async options => {
-        if (window.example.update) {
-          const renders = crt.stats.renders, deadline = performance.now() + 5000;
-          window.example.update(options);
-          while (crt.stats.renders === renders) {
-            if (performance.now() > deadline) throw Error('R3F update did not render');
-            await new Promise(requestAnimationFrame);
-          }
-        } else { crt.setOptions(options); composer.render(); }
+        if (window.example.update) await window.example.update(options);
+        else { crt.setOptions(options); composer.render(); }
       };
       const read = () => {
         const old = gl.getParameter(gl.FRAMEBUFFER_BINDING);
@@ -379,6 +373,15 @@ test('versioned scene adapters reuse stages and preserve full-render pixels', as
       }
       await render({sourceVersion:undefined});const previous=crt.stats.stageDraws;await render({});
       checks.push({stages:crt.stats.stageDraws.map((n,i)=>n-previous[i]), expected:[1,1,1], preparation:crt.stats.preparationPasses, changedSource:true});
+      if(crt.pipeline.previous!==null)throw Error('Mutable scene retains reuse state');
+      await render({sourceVersion:'mode-reuse',mode:'crt'});
+      await render({mode:'pixelated',exposure:1.21});const pixelated=read();
+      await render({exposure:1.22});
+      if(crt.stats.preparationPasses!==0||!read().every((value,i)=>value===pixelated[i]))throw Error('Pixelated mode failed stable preparation reuse');
+      await render({mode:'crt'});const reconstructed=read();
+      if(crt.stats.preparationPasses!==0)throw Error('Returning to CRT discarded prepared pixels');
+      await render({sourceVersion:undefined});
+      if(!read().every((value,i)=>value===reconstructed[i]))throw Error('Returning to CRT reused stale stages');
       const input = crt.pipeline.targets.get('prepare-0').clone(), output = input.clone();
       input.setSize(32,24); output.setSize(160,120);
       const target = renderer.getRenderTarget(), clear = renderer.getClearColor(window.example.scene.background.clone()), alpha = renderer.getClearAlpha();
@@ -406,6 +409,32 @@ test('versioned scene adapters reuse stages and preserve full-render pixels', as
       assert.deepEqual(check.stages, check.expected, `${route}: stage dependencies`);
       assert.equal(check.preparation===0, !check.changedSource, `${route}: source preparation reuse`);
     }
+    if (route === 'three') await page.evaluate(async () => {
+      const {renderer:host,crt} = window.example;
+      const renderer = new host.constructor({antialias:false,preserveDrawingBuffer:true});
+      const pass = new crt.constructor({sourceVersion:1,inputResolution:32});
+      const input = crt.pipeline.targets.get('prepare-0').clone(), output=input.clone();
+      input.setSize(32,24);output.setSize(160,120);
+      const gl=renderer.getContext();
+      const fill=()=>{renderer.setRenderTarget(input);renderer.setClearColor('#3894e0',1);renderer.clear();};
+      const read=()=>{const bytes=new Uint8Array(output.width*output.height*4);renderer.readRenderTargetPixels(output,0,0,output.width,output.height,bytes);return bytes;};
+      try {
+        fill();pass.pipeline.render(renderer,input,output);const expected=read();
+        const loss=gl.getExtension('WEBGL_lose_context');
+        const lost=new Promise(resolve=>gl.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();resolve();},{once:true}));
+        loss.loseContext();pass.pipeline.render(renderer,input,output);await lost;
+        pass.pipeline.render(renderer,input,output);
+        if(pass.pipeline.previous!==null||pass.stats.targets!==0)throw Error('Lost context retains owned resources');
+        // The host owns these two targets; CRT releases only its own resources.
+        input.dispose();output.dispose();
+        await new Promise(requestAnimationFrame);
+        const restored=new Promise(resolve=>gl.canvas.addEventListener('webglcontextrestored',resolve,{once:true}));
+        loss.restoreContext();await restored;
+        fill();const previous=pass.stats.stageDraws;pass.pipeline.render(renderer,input,output);
+        if(!pass.stats.stageDraws.every((value,i)=>value-previous[i]===1))throw Error('Restored context skipped reconstruction');
+        if(!read().every((value,i)=>value===expected[i]))throw Error('Context restoration changed reconstructed pixels');
+      } finally {pass.dispose();input.dispose();output.dispose();renderer.dispose();}
+    });
     if (route === 'postprocessing') await page.evaluate(() => {
       const {renderer, composer, crt} = window.example;
       const replacement = new renderer.constructor({antialias:false, preserveDrawingBuffer:true});
@@ -430,6 +459,7 @@ test('versioned scene adapters reuse stages and preserve full-render pixels', as
         if(!read(renderer).every((value,i)=>value===expected[i]))throw Error('Returning to original renderer changed CRT pixels');
       } finally {composer.setRenderer(renderer);replacement.dispose();}
     });
+    await page.evaluate(() => window.example.dispose());
     t.diagnostic(JSON.stringify({route,checks:result}));
   }
 });

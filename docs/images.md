@@ -62,7 +62,9 @@ When source/version, crop, output size and retained targets match the last recon
 exposure/focus/color updates rerun optics only; beam/mask updates rerun vertical plus optics.
 The whole-frame cache still handles previously rendered settings. Interleaving other images or
 evicting targets can require a full reconstruction; cache budgets remain unchanged. `invalidate`
-also discards affected stage reuse. React and the shared runtime use this same renderer.
+also discards affected stage reuse. Failed renders clear reuse before resizing or uploading, and
+unversioned inputs or evicted resources are not retained for stage reuse. Revisions must be
+strings or finite numbers. React and the shared runtime use this same renderer.
 
 ## React
 

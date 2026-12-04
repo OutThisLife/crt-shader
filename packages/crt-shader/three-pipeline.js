@@ -5,7 +5,7 @@ import {
 } from 'three';
 import {vertex, horizontal, vertical, optics} from './shaders.js';
 import {PRESETS} from './presets.js';
-import {resolveSettings} from './input.js';
+import {resolveSettings, validateSourceVersion} from './input.js';
 import {sameValues, stageKeys, firstChangedStage} from './stage-state.js';
 
 const settingKeys = Object.keys(PRESETS.reference);
@@ -94,9 +94,7 @@ export class CRTPipeline {
     }
     const mode = next.mode ?? 'crt';
     if (!['crt', 'pixelated', 'original'].includes(mode)) throw new RangeError(`Unknown CRT mode: ${mode}`);
-    if (next.sourceVersion !== undefined && typeof next.sourceVersion !== 'string' && !Number.isFinite(next.sourceVersion)) {
-      throw new TypeError('CRT sourceVersion must be a string or finite number.');
-    }
+    validateSourceVersion(next.sourceVersion);
     const overrides = Object.fromEntries(settingKeys.filter(key => next[key] !== undefined).map(key => [key, next[key]]));
     const settings = resolveSettings(next.preset ?? 'reference', overrides);
     this.options = next;
@@ -115,6 +113,7 @@ export class CRTPipeline {
 
   initialize(renderer) {
     if (this.disposed) throw new Error('CRT pass has been disposed.');
+    if (renderer.getContext().isContextLost()) { this.previous = null; this.prepared = null; return; }
     if (this.renderer && this.renderer !== renderer) this.releaseResources();
     if (this.resources) return;
     this.floatTargets = renderer.extensions.has('EXT_color_buffer_float');
@@ -138,8 +137,9 @@ export class CRTPipeline {
     scene.add(mesh);
     this.resources = {uniforms, stages, preparation, copier, geometry, mesh, scene, camera: new OrthographicCamera()};
     this.renderer = renderer;
-    this.onContextLost = () => { this.previous = null; this.prepared = null; };
+    this.onContextLost = () => this.releaseResources();
     renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', this.onContextLost);
   }
 
   get inputSize() { return {...this._inputSize}; }
@@ -217,6 +217,8 @@ export class CRTPipeline {
 
   render(renderer, input, output, {linearInput = false, linearOutput = false} = {}) {
     this.initialize(renderer);
+    const gl = renderer.getContext();
+    if (gl.isContextLost()) { this.previous = null; this.prepared = null; return; }
     const width = output?.width ?? renderer.getDrawingBufferSize(this.screenSize).x;
     const height = output?.height ?? this.screenSize.y;
     this.setSize(width, height);
@@ -224,7 +226,6 @@ export class CRTPipeline {
     const cubeFace = renderer.getActiveCubeFace(), mipLevel = renderer.getActiveMipmapLevel();
     const autoClear = renderer.autoClear, xr = renderer.xr.enabled;
     const scissorTest = renderer.getScissorTest();
-    const gl = renderer.getContext();
     const currentScissorTest = gl.isEnabled(gl.SCISSOR_TEST);
     this.savedCurrentScissor.fromArray(gl.getParameter(gl.SCISSOR_BOX));
     renderer.getViewport(this.savedViewport);
@@ -249,6 +250,7 @@ export class CRTPipeline {
         const prepared = this.prepared;
         if (this.mode === 'pixelated') {
           this.copy(renderer, prepared, output, width, height, {decode: linearOutput, nearest: true});
+          if (this.options.sourceVersion !== undefined && !gl.isContextLost()) this.previous = reuse ? previous : {source, geometry:null, keys:null};
         } else {
           const {uniforms, stages} = this.resources;
           const {width: sw, height: sh} = this._inputSize;
@@ -266,7 +268,7 @@ export class CRTPipeline {
           // Borrowed destinations may be overwritten by the composer between renders.
           if (first <= 2 || !linearOutput) { this.draw(renderer, stages[2], verticalTarget.texture, destination, width, height); this.counters.stageDraws[2]++; }
           if (linearOutput) this.copy(renderer, destination.texture, output, width, height, {decode: true});
-          this.previous = {source, geometry, keys};
+          if (this.options.sourceVersion !== undefined && !gl.isContextLost()) this.previous = {source, geometry, keys};
         }
       }
       this.counters.renders++;
@@ -301,6 +303,7 @@ export class CRTPipeline {
 
   releaseResources() {
     this.renderer?.domElement.removeEventListener('webglcontextlost', this.onContextLost);
+    this.renderer?.domElement.removeEventListener('webglcontextrestored', this.onContextLost);
     this.previous = null; this.prepared = null; this.renderer = null;
     for (const target of this.targets.values()) target.dispose();
     this.targets.clear();
