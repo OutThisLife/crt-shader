@@ -18,6 +18,8 @@ execFileSync('npm',['install','--ignore-scripts','--no-audit','--no-fund',archiv
 const code=`
 import assert from 'node:assert/strict';
 import {createRuntime,PRESETS} from 'crt-shader';
+import {createWebGLPipeline} from 'crt-shader/webgl';
+assert.equal(typeof createWebGLPipeline,'function');
 import {vertex,horizontal,vertical,optics} from 'crt-shader/glsl';
 import {PRESETS as presets} from 'crt-shader/presets';
 assert.equal(PRESETS,presets);assert.equal(typeof document,'undefined');

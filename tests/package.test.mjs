@@ -8,7 +8,7 @@ test('one package exposes isolated engine adapters and portable shader sources',
   assert.ok(existsSync(new URL('package.json',root)),'The publishable crt-shader package must exist');
   const pkg=JSON.parse(readFileSync(new URL('package.json',root),'utf8'));
   assert.equal(pkg.name,'crt-shader');
-  for(const name of ['.','./glsl','./presets','./react','./three','./postprocessing','./r3f']){
+  for(const name of ['.','./glsl','./webgl','./presets','./react','./three','./postprocessing','./r3f']){
     assert.ok(pkg.exports[name]?.import,`Missing ${name} export`);
     assert.ok(existsSync(new URL(pkg.exports[name].import,root)));
     assert.ok(existsSync(new URL(pkg.exports[name].types,root)));

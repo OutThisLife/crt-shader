@@ -11,7 +11,7 @@
     "build:glsl": "node scripts/export-glsl.mjs",
     "test": "pnpm test:node && pnpm test:browser",
     "test:node": "node --test tests/*.test.mjs packages/crt-shader/tests/react-ssr.test.mjs",
-    "test:browser": "node --test packages/crt-shader/tests/react-browser.test.mjs && pnpm --filter @crt-shader/examples test",
+    "test:browser": "node --test packages/crt-shader/tests/react-browser.test.mjs packages/crt-shader/tests/webgl-browser.test.mjs && pnpm --filter @crt-shader/examples test",
     "ci": "pnpm build && pnpm test:node",
     "check": "pnpm build && pnpm test",
     "pack": "pnpm --filter crt-shader pack --pack-destination artifacts",

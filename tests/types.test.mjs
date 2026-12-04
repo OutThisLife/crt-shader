@@ -10,6 +10,11 @@ test('all public JavaScript APIs have usable TypeScript declarations',()=>{
   const source=`
     import {createElement,createRef} from 'react';
     import {createRuntime,CRTRenderer,PRESETS,prepareInput,resolveSettings,type CRTSettings} from 'crt-shader';
+    import {createWebGLPipeline} from 'crt-shader/webgl';
+    declare const gl:WebGL2RenderingContext; declare const texture:WebGLTexture;
+    const pipeline=createWebGLPipeline(gl);
+    const result=pipeline.render({texture,sourceWidth:32,sourceHeight:24,width:128,height:96,sourceVersion:1});
+    const output:WebGLTexture=result.texture; pipeline.invalidate(); pipeline.dispose();
     import {horizontal,vertical,optics,vertex} from 'crt-shader/glsl';
     import {PRESETS as presets} from 'crt-shader/presets';
     import {CRTImage,type CRTImageProps} from 'crt-shader/react';

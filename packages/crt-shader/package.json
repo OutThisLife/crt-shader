@@ -12,6 +12,7 @@
   "types": "./index.d.ts",
   "exports": {
     ".": {"types":"./index.d.ts","import":"./core.js","default":"./core.js"},
+    "./webgl": {"types":"./webgl.d.ts","import":"./webgl.js","default":"./webgl.js"},
     "./glsl": {"types":"./shaders.d.ts","import":"./shaders.js","default":"./shaders.js"},
     "./glsl/*": "./glsl/*",
     "./presets": {"types":"./presets.d.ts","import":"./presets.js","default":"./presets.js"},

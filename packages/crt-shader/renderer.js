@@ -1,4 +1,4 @@
-import {vertex,horizontal,vertical,optics} from './shaders.js';
+import {createPrograms,createTarget} from './webgl-resources.js';
 import {PRESETS} from './presets.js';
 import {ByteCache} from './cache.js';
 
@@ -9,18 +9,7 @@ export class CRTRenderer {
     const gl=this.gl=this.canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
     if(!gl)throw new Error('WebGL 2 is unavailable.');
     this.floatTargets=!!gl.getExtension('EXT_color_buffer_float');
-    this.programs=[horizontal,vertical,optics].map(text=>{
-      const program=gl.createProgram();
-      for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,text]]){
-        const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
-        gl.attachShader(program,shader);gl.deleteShader(shader);
-      }
-      gl.linkProgram(program);
-      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-      const uniforms=Object.fromEntries(['tex','sourceSize','outputSize','viewOrigin','viewSize','bypass',...Object.keys(PRESETS.reference)].map(key=>[key,gl.getUniformLocation(program,key)]));
-      return {program,uniforms,position:gl.getAttribLocation(program,'a_position')};
-    });
+    this.programs=createPrograms(gl);
     this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
     this.ids=new WeakMap();this.nextId=0;this.disposed=false;
@@ -35,11 +24,7 @@ export class CRTRenderer {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;
   }
   target(width,height,linear=false){
-    const gl=this.gl,t=this.texture();
-    gl.texImage2D(gl.TEXTURE_2D,0,this.floatTargets?gl.RGBA16F:gl.RGBA8,width,height,0,gl.RGBA,this.floatTargets?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
-    if(linear){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);}
-    const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
-    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('Cannot allocate the CRT framebuffer.');
+    const {texture:t,framebuffer:f}=createTarget(this.gl,width,height,{float:this.floatTargets,linear});
     this.counters.targetAllocations++;return {t,f,width,height};
   }
   get stats(){return {...this.counters,cacheBytes:this.outputs.bytes,targetBytes:this.targets.bytes,sourceBytes:this.sources.bytes};}
@@ -65,7 +50,11 @@ export class CRTRenderer {
     if(cached){this.copy(cached.canvas,output,width,height);this.counters.cacheHits++;return;}
     if(this.canvas.width!==width)this.canvas.width=width;if(this.canvas.height!==height)this.canvas.height=height;
     const targetKeys=[`${width}:${sh}:nearest`,`${width}:${height}:linear`];
-    const targets=[this.targets.take(targetKeys[0])||this.target(width,sh),this.targets.take(targetKeys[1])||this.target(width,height,true)];
+    const targets=[];
+    try{
+      targets.push(this.targets.take(targetKeys[0])||this.target(width,sh));
+      targets.push(this.targets.take(targetKeys[1])||this.target(width,height,true));
+    }catch(error){for(const {t,f}of targets){gl.deleteTexture(t);gl.deleteFramebuffer(f);}throw error;}
     let input=this.sources.get(id);const fresh=!input;
     if(!input)input={t:this.texture()};
     if(fresh||sourceVersion===undefined||input.version!==sourceVersion||input.width!==sw||input.height!==sh){
