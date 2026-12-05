@@ -4,9 +4,9 @@
 
 Multi-pass CRT rendering for WebGL 2, with image, React, Three.js and pmndrs adapters. The pipeline applies signal filtering, brightness-dependent scanlines and display optics.
 
-[Documentation](https://crt-shader.mintlify.site/) · [npm](https://www.npmjs.com/package/crt-shader)
+[Documentation](https://crtshader.mintlify.site/) · [npm](https://www.npmjs.com/package/crt-shader)
 
-[Docs index for agents](https://crt-shader.mintlify.site/llms.txt) · [Full docs](https://crt-shader.mintlify.site/llms-full.txt)
+[Docs index for agents](https://crtshader.mintlify.site/llms.txt) · [Full docs](https://crtshader.mintlify.site/llms-full.txt)
 
 ## Install
 
@@ -24,7 +24,7 @@ Or install it yourself:
 pnpm add crt-shader
 ```
 
-The package ships ES modules and TypeScript declarations. [Get started](https://crt-shader.mintlify.site/) has working examples and the dependencies for each adapter.
+The package ships ES modules and TypeScript declarations. [Get started](https://crtshader.mintlify.site/) has working examples and the dependencies for each adapter.
 
 Paste this into a browser module, such as `src/main.js` in a Vite app. It draws its own source image.
 
@@ -57,15 +57,15 @@ try {
 
 | Import | Use | Guide |
 | --- | --- | --- |
-| `crt-shader` | Image preparation, runtime, `CRTRenderer`, presets | [Vanilla JavaScript](https://crt-shader.mintlify.site/guides/vanilla/) |
-| `crt-shader/webgl` | Borrowed-context texture pipeline with stage reuse | [WebGL textures](https://crt-shader.mintlify.site/guides/webgl/) |
-| `crt-shader/react` | `<CRTImage>` for still images | [React](https://crt-shader.mintlify.site/guides/react/) |
-| `crt-shader/three` | `CRTPass` for Three's native `EffectComposer` | [Three.js](https://crt-shader.mintlify.site/guides/three/) |
-| `crt-shader/postprocessing` | `CRTPass` for the pmndrs composer | [pmndrs](https://crt-shader.mintlify.site/guides/postprocessing/) |
-| `crt-shader/r3f` | `<CRT>` inside `@react-three/postprocessing` | [React Three Fiber](https://crt-shader.mintlify.site/guides/r3f/) |
-| `crt-shader/presets` | Immutable `PRESETS` | [Options](https://crt-shader.mintlify.site/options/) |
+| `crt-shader` | Image preparation, runtime, `CRTRenderer`, presets | [Vanilla JavaScript](https://crtshader.mintlify.site/guides/vanilla/) |
+| `crt-shader/webgl` | Borrowed-context texture pipeline with stage reuse | [WebGL textures](https://crtshader.mintlify.site/guides/webgl/) |
+| `crt-shader/react` | `<CRTImage>` for still images | [React](https://crtshader.mintlify.site/guides/react/) |
+| `crt-shader/three` | `CRTPass` for Three's native `EffectComposer` | [Three.js](https://crtshader.mintlify.site/guides/three/) |
+| `crt-shader/postprocessing` | `CRTPass` for the pmndrs composer | [pmndrs](https://crtshader.mintlify.site/guides/postprocessing/) |
+| `crt-shader/r3f` | `<CRT>` inside `@react-three/postprocessing` | [React Three Fiber](https://crtshader.mintlify.site/guides/r3f/) |
+| `crt-shader/presets` | Immutable `PRESETS` | [Options](https://crtshader.mintlify.site/options/) |
 
-Images preserve native pixels by default; photo downsampling is opt-in. Scene adapters default to `inputResolution="auto"`, which downsamples the rendered scene. For native-resolution CRT, set a numeric resolution at least as large as the input buffer's longest edge. See [scene input sizing](https://crt-shader.mintlify.site/scenes/#input-resolution-and-modes).
+Images preserve native pixels by default; photo downsampling is opt-in. Scene adapters default to `inputResolution="auto"`, which downsamples the rendered scene. For native-resolution CRT, set a numeric resolution at least as large as the input buffer's longest edge. See [scene input sizing](https://crtshader.mintlify.site/scenes/#input-resolution-and-modes).
 
 The effect processes full frames with opaque RGB output on a black matte.
 
@@ -75,7 +75,7 @@ optimized output, with selectable layers, opacity and inversion. Browser checks 
 against the retained original shader, including RGBA8 fallback. This does not establish native
 Metal/WebGPU support or a frame-rate guarantee on untested devices.
 
-For custom integrations, see the [GLSL reference](docs/glsl.md) and [porting guide](https://crt-shader.mintlify.site/agents/PORTING/).
+For custom integrations, see the [GLSL reference](docs/glsl.md) and [porting guide](https://crtshader.mintlify.site/agents/PORTING/).
 
 ## Development
 
@@ -92,4 +92,4 @@ pnpm dev
 
 Code by Brooklyn ([OutThisLife](https://github.com/OutThisLife)), with visual inspiration from Datagubbe's [CRT article](https://datagubbe.se/crt/) and [follow-up](https://datagubbe.se/crt2/).
 
-Original code is MIT-licensed; retain [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) when copying or porting it. Third-party images and articles have separate rights. See [Credits](https://crt-shader.mintlify.site/CREDITS/).
+Original code is MIT-licensed; retain [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) when copying or porting it. Third-party images and articles have separate rights. See [Credits](https://crtshader.mintlify.site/CREDITS/).

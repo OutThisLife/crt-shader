@@ -2,9 +2,9 @@
 
 Multi-pass CRT rendering for WebGL 2, with React, Three.js and pmndrs adapters.
 
-[Documentation](https://crt-shader.mintlify.site/) · [Gallery](https://crt-shader.mintlify.site/) · [Source](https://github.com/OutThisLife/crt-shader)
+[Documentation](https://crtshader.mintlify.site/) · [Gallery](https://crtshader.mintlify.site/) · [Source](https://github.com/OutThisLife/crt-shader)
 
-[Docs index for agents](https://crt-shader.mintlify.site/llms.txt) · [Full docs](https://crt-shader.mintlify.site/llms-full.txt)
+[Docs index for agents](https://crtshader.mintlify.site/llms.txt) · [Full docs](https://crtshader.mintlify.site/llms-full.txt)
 
 ## Install
 
@@ -79,15 +79,15 @@ All adapters share one reconstruction executor and the same shader equations. Im
 
 ## Guides and examples
 
-- [Core and React image API](https://crt-shader.mintlify.site/images/)
-- [Three.js, pmndrs and R3F integration](https://crt-shader.mintlify.site/scenes/)
-- [Options and presets](https://crt-shader.mintlify.site/options/)
-- [Working examples for every integration](https://crt-shader.mintlify.site/)
+- [Core and React image API](https://crtshader.mintlify.site/images/)
+- [Three.js, pmndrs and R3F integration](https://crtshader.mintlify.site/scenes/)
+- [Options and presets](https://crtshader.mintlify.site/options/)
+- [Working examples for every integration](https://crtshader.mintlify.site/)
 
-For custom integrations, [GLSL exports](https://github.com/OutThisLife/crt-shader/blob/main/docs/glsl.md) and the [porting guide](https://crt-shader.mintlify.site/agents/PORTING/) describe the stage contract.
+For custom integrations, [GLSL exports](https://github.com/OutThisLife/crt-shader/blob/main/docs/glsl.md) and the [porting guide](https://crtshader.mintlify.site/agents/PORTING/) describe the stage contract.
 
 ## License
 
 Code by Brooklyn ([OutThisLife](https://github.com/OutThisLife)), with visual inspiration from Datagubbe's [CRT article](https://datagubbe.se/crt/) and [follow-up](https://datagubbe.se/crt2/).
 
-Original code is MIT-licensed; retain the distributed [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) when copying or porting it, including raw GLSL. Third-party images and articles have separate rights. See [Credits](https://crt-shader.mintlify.site/CREDITS/).
+Original code is MIT-licensed; retain the distributed [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) when copying or porting it, including raw GLSL. Third-party images and articles have separate rights. See [Credits](https://crtshader.mintlify.site/CREDITS/).

@@ -6,4 +6,4 @@ Documentation-site, test and workflow changes do not need a package release. Do 
 
 After changesets reach `main`, GitHub Actions opens or updates a **Release crt-shader** PR. Review its versions and changelog; merging that PR authorizes npm publication. The workflow verifies the package before publishing through npm trusted publishing and creates the GitHub release.
 
-See [Contributing](../docs/CONTRIBUTING.md#releases) for setup, verification and recovery. This directory intentionally contains no initial release changeset: installing the automation must not publish a new version.
+See [Contributing](../CONTRIBUTING.md#releases) for setup, verification and recovery. This directory intentionally contains no initial release changeset: installing the automation must not publish a new version.

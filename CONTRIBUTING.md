@@ -43,7 +43,7 @@ shipping Safari browser; report the actual engine and device tested.
 
 ## Documentation
 
-The [public docs](https://crt-shader.mintlify.site) use Mintlify. Edit pages, snippets and gallery assets in `docs/`. Run `pnpm docs:build` to regenerate the embedded previews, then `pnpm docs:dev` to open Mintlify locally. The CLI must be installed separately. All example dependencies use the root pnpm workspace.
+The [public docs](https://crtshader.mintlify.site) use Mintlify. Edit pages, snippets and gallery assets in `docs/`. Run `pnpm docs:build` to regenerate the embedded previews, then `pnpm docs:dev` to open Mintlify locally. The CLI must be installed separately. All example dependencies use the root pnpm workspace.
 
 Run `mint validate` and `mint broken-links` in `docs/` before publishing. The GitHub integration deploys the docs directory from `main`. Vercel keeps the old URL alive with permanent redirects; do not delete that project.
 
