@@ -6,7 +6,7 @@
   "license": "MIT",
   "author": "Brooklyn (OutThisLife)",
   "repository": {"type":"git","url":"git+https://github.com/OutThisLife/crt-shader.git","directory":"packages/crt-shader"},
-  "homepage": "https://crt-shader.vercel.app",
+  "homepage": "https://crt-shader.mintlify.site",
   "keywords": ["crt","shader","glsl","webgl","webgl2","three","threejs","react","r3f","react-three-fiber","postprocessing","retro","scanlines","pixel-art"],
   "main": "./core.js",
   "types": "./index.d.ts",
