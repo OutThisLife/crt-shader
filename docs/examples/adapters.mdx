@@ -1,38 +1,22 @@
 ---
-title: "Adapter comparison"
-description: "Compare the core, React, Three.js, pmndrs, and R3F examples."
+title: "Choose an integration"
+description: "Choose a CRT adapter for a canvas, React image, Three.js scene, pmndrs composer or an existing WebGL texture pipeline."
 ---
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
-import AdapterExample from '../components/AdapterExample.jsx';
+import { AdapterComparison } from "/snippets/AdapterComparison.jsx";
 
-<Tabs>
-  <TabItem label="Core">
-    <AdapterExample integration="vanilla" client:only="react" />
+<AdapterComparison />
 
-    [Core and image API](/images) · [Runnable source](https://github.com/OutThisLife/crt-shader/blob/main/examples/src/vanilla.js)
-  </TabItem>
-  <TabItem label="React">
-    <AdapterExample integration="react" client:only="react" />
+crt-shader uses the same reconstruction across adapters. Choose the adapter that owns your application's renderer.
 
-    [React guide](/guides/react) · [Runnable source](https://github.com/OutThisLife/crt-shader/blob/main/examples/src/react.js)
-  </TabItem>
-  <TabItem label="Three.js">
-    <AdapterExample integration="three" client:only="react" />
-
-    [Three.js guide](/guides/three) · [Runnable source](https://github.com/OutThisLife/crt-shader/blob/main/examples/src/three.js)
-  </TabItem>
-  <TabItem label="pmndrs">
-    <AdapterExample integration="postprocessing" client:only="react" />
-
-    [pmndrs guide](/guides/postprocessing) · [Runnable source](https://github.com/OutThisLife/crt-shader/blob/main/examples/src/postprocessing.js)
-  </TabItem>
-  <TabItem label="R3F">
-    <AdapterExample integration="r3f" client:only="react" />
-
-    [R3F guide](/guides/r3f) · [Runnable source](https://github.com/OutThisLife/crt-shader/blob/main/examples/src/r3f.js)
-  </TabItem>
-</Tabs>
+<Columns cols={2}>
+<Card title="JavaScript" href="/guides/vanilla">Render to a canvas.</Card>
+<Card title="React" href="/guides/react">Render an image component.</Card>
+<Card title="Three.js" href="/guides/three">Add a native composer pass.</Card>
+<Card title="React Three Fiber" href="/guides/r3f">Add an R3F effect.</Card>
+<Card title="pmndrs" href="/guides/postprocessing">Use the postprocessing composer.</Card>
+<Card title="WebGL textures" href="/guides/webgl">Compose effects in a shared context.</Card>
+</Columns>
 
 ## Image preparation
 

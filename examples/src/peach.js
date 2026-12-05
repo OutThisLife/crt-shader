@@ -2,7 +2,7 @@ import {PRESETS, resolveSettings} from 'crt-shader';
 import {createReferenceRenderer} from '../../packages/crt-shader/tests/fixtures/approved-renderer.js';
 import {createWebGLPipeline} from 'crt-shader/webgl';
 import inventory from '../gallery-inventory.json';
-import {prepareGalleryInput, outputSize} from '../../docs/components/gallery-input.js';
+import {prepareGalleryInput, outputSize} from '../docs/gallery-input.jsx';
 import './peach.css';
 
 const element = id => document.getElementById(id);

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "crt-shader",
+  "colors": {
+    "primary": "#737373",
+    "light": "#525252",
+    "dark": "#d4d4d4"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start",
+        "pages": [
+          "index",
+          "installation",
+          "examples/adapters"
+        ]
+      },
+      {
+        "group": "Integrations",
+        "pages": [
+          "guides/vanilla",
+          "guides/react",
+          "guides/three",
+          "guides/postprocessing",
+          "guides/r3f",
+          "guides/webgl",
+          "guides/glsl"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "images",
+          "scenes",
+          "options",
+          "agents/PORTING",
+          "CREDITS",
+          "changelog",
+          "examples/article",
+          "glsl",
+          "contributing"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/OutThisLife/crt-shader"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/OutThisLife"
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "cursor",
+      "vscode"
+    ]
+  },
+  "redirects": [
+    {
+      "source": "/CONTRIBUTING",
+      "destination": "/contributing"
+    },
+    {
+      "source": "/examples/gallery",
+      "destination": "/"
+    }
+  ]
+}

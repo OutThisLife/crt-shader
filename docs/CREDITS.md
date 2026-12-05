@@ -24,4 +24,4 @@ Article text, photographs and game artwork remain under their authors' or rights
 
 The standalone package excludes article images, game artwork, calibration pages and gallery assets. For assets added to the docs or examples, record the creator, source URL, license or permission, and edits such as cropping or downsampling. Preserve required notices.
 
-The selfie is by [Brooklyn](https://x.com/imbabybrooklyn/status/2102090214940262413), used with permission. See [gallery image credits and licenses](/gallery/RIGHTS.md) for the other images.
+The selfie is by [Brooklyn](https://x.com/imbabybrooklyn/status/2102090214940262413), used with permission. See [gallery image credits and licenses](/gallery/RIGHTS) for the other images.

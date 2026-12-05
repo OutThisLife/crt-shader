@@ -1,27 +1,24 @@
 ---
-title: "Installation"
-description: "Install crt-shader and render your first image or scene."
-pagefind: false
+title: "Install crt-shader"
+description: "Install the published package and choose the right optional peers for JavaScript, React, Three.js, pmndrs or React Three Fiber."
 ---
 
-import Quickstart from './components/Quickstart.astro';
-
-## With a coding agent
+crt-shader 1.1.0 ships ES modules and TypeScript declarations. Rendering requires a browser with WebGL 2; module imports are safe during server-side rendering.
 
 ```sh
-npx skills add OutThisLife/crt-shader
+npm install crt-shader
 ```
 
-Then ask for what you want, like "put a CRT effect on the hero image". The agent installs the package and wires it in.
+The core has no React or Three.js dependency. Install the peers for the entry point you use:
 
-## Choose an integration
+| Entry point | Additional dependencies |
+| --- | --- |
+| `crt-shader`, `crt-shader/webgl` | None |
+| `crt-shader/react` | `react`, `react-dom` |
+| `crt-shader/three` | `three` |
+| `crt-shader/postprocessing` | `three`, `postprocessing` |
+| `crt-shader/r3f` | `react`, `react-dom`, `three`, `postprocessing`, `@react-three/fiber`, `@react-three/postprocessing` |
 
-These examples run in a browser app with a bundler such as Vite and WebGL 2. Each preview runs its example code; no image download is needed.
+The [R3F example](/guides/r3f) also uses `@react-three/drei` for orbit controls. Use the versions in the example when reproducing it.
 
-<Quickstart />
-
-## Inputs
-
-Images keep their native pixels by default. For photographs, set `inputMode="photo"` and a numeric `inputResolution`. Scene adapters reduce their input automatically when `inputResolution="auto"`.
-
-[Image API](/images) · [Scene API](/scenes) · [Options and presets](/options)
+Start with a [working JavaScript example](/guides/vanilla) or [choose another integration](/examples/adapters). Images preserve native pixels by default; opt into photo downsampling with `inputMode: 'photo'` and a numeric `inputResolution`.

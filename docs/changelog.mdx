@@ -1,20 +1,22 @@
 ---
-title: "Changelog"
-description: "Package releases and documentation updates."
+title: Changelog
+description: Published crt-shader releases.
 ---
 
-## 1.0.0
+# crt-shader
 
-Initial release, published on [npm](https://www.npmjs.com/package/crt-shader/v/1.0.0).
+## 1.1.0
 
-- WebGL 2 image rendering through `createRuntime`, `prepareInput`, and `CRTRenderer`.
-- React `CRTImage`, native Three.js and pmndrs `CRTPass` adapters, and React Three Fiber `CRT`.
-- The immutable `reference`, `clean`, `soft`, and `photoSoft` presets.
-- Portable GLSL ES 3.00 as named JavaScript strings and raw `.glsl` files.
-- ES modules, public TypeScript declarations, and a canonical porting guide included with the package.
+### Minor Changes
 
-See the [source history](https://github.com/OutThisLife/crt-shader/commits/main/).
+- f4a1d4c: Add `crt-shader/webgl` for same-context texture composition, with caller-state restoration, optional output mipmaps and source-version caching that reruns only affected reconstruction stages. Existing shaders, presets and image/Three/React APIs retain their appearance.
 
-## Documentation
+  Share reconstruction scheduling across all adapters and WebGL drawing between image and texture hosts. Extend stage reuse to images/React and opt-in versioned Three/pmndrs/R3F scenes. Skip unused focus-filter work during camera blur, preserving exact pixels against the original shader oracle. Add a Peach before/after overlay with inversion for visual comparison.
 
-The [Starlight site](https://crt-shader.vercel.app/) is live with API guides, integration examples, an article comparison and a gallery.
+  Replace an image runtime's lost GPU context on its next render request, and reject interrupted frames before caching them.
+
+## 1.0.1
+
+### Patch Changes
+
+- 7feaf35: Link the npm package homepage to the documentation site and broaden its search keywords.

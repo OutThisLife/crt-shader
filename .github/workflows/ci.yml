@@ -29,6 +29,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chrome
       - run: pnpm check
+      - name: Validate Mintlify documentation
+        working-directory: docs
+        run: npx --yes mint@4.3.136 validate && npx --yes mint@4.3.136 broken-links
       - run: pnpm verify:package
       - name: Check generated files are committed
         run: git diff --exit-code -- packages/crt-shader pnpm-lock.yaml

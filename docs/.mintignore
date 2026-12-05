@@ -1,0 +1,4 @@
+.mintlify/
+node_modules/
+scripts/
+README.md
