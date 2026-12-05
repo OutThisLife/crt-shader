@@ -6,32 +6,32 @@
   "outputDirectory": "public",
   "redirects": [
     {
-      "source": "/vanilla/:path*",
+      "source": "/vanilla/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/guides/vanilla",
       "statusCode": 301
     },
     {
-      "source": "/react/:path*",
+      "source": "/react/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/guides/react",
       "statusCode": 301
     },
     {
-      "source": "/three/:path*",
+      "source": "/three/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/guides/three",
       "statusCode": 301
     },
     {
-      "source": "/postprocessing/:path*",
+      "source": "/postprocessing/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/guides/postprocessing",
       "statusCode": 301
     },
     {
-      "source": "/r3f/:path*",
+      "source": "/r3f/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/guides/r3f",
       "statusCode": 301
     },
     {
-      "source": "/glsl/:path*",
+      "source": "/glsl/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/guides/glsl",
       "statusCode": 301
     },
@@ -41,7 +41,12 @@
       "statusCode": 301
     },
     {
-      "source": "/gallery/:path*",
+      "source": "/gallery/",
+      "destination": "https://crtshader.mintlify.site/",
+      "statusCode": 301
+    },
+    {
+      "source": "/gallery/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/gallery/:path*",
       "statusCode": 301
     },
@@ -51,7 +56,7 @@
       "statusCode": 301
     },
     {
-      "source": "/:path*",
+      "source": "/:path(.*)?",
       "destination": "https://crtshader.mintlify.site/:path*",
       "statusCode": 301
     }
