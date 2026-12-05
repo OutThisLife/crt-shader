@@ -1,5 +1,11 @@
 # crt-shader
 
+## 1.1.1
+
+### Patch Changes
+
+- 82b3e0d: Point package documentation at the new Mintlify site and link its plain-text agent guides. Rendering is unchanged.
+
 ## 1.1.0
 
 ### Minor Changes
