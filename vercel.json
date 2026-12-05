@@ -1,26 +1,59 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "astro",
-  "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm run ci",
-  "outputDirectory": "docs/dist",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "public",
   "redirects": [
-    {"source":"/vanilla/","destination":"/guides/vanilla/","permanent":true},
-    {"source":"/vanilla/:path*","destination":"/guides/vanilla/","permanent":true},
-    {"source":"/react/","destination":"/guides/react/","permanent":true},
-    {"source":"/react/:path*","destination":"/guides/react/","permanent":true},
-    {"source":"/three/","destination":"/guides/three/","permanent":true},
-    {"source":"/three/:path*","destination":"/guides/three/","permanent":true},
-    {"source":"/postprocessing/","destination":"/guides/postprocessing/","permanent":true},
-    {"source":"/postprocessing/:path*","destination":"/guides/postprocessing/","permanent":true},
-    {"source":"/r3f/","destination":"/guides/r3f/","permanent":true},
-    {"source":"/r3f/:path*","destination":"/guides/r3f/","permanent":true}
-  ],
-  "headers": [
-    {"source":"/_astro/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},
-    {"source":"/(.*)","headers":[
-      {"key":"X-Content-Type-Options","value":"nosniff"},
-      {"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"}
-    ]}
+    {
+      "source": "/vanilla/:path*",
+      "destination": "https://crtshader.mintlify.site/guides/vanilla",
+      "statusCode": 301
+    },
+    {
+      "source": "/react/:path*",
+      "destination": "https://crtshader.mintlify.site/guides/react",
+      "statusCode": 301
+    },
+    {
+      "source": "/three/:path*",
+      "destination": "https://crtshader.mintlify.site/guides/three",
+      "statusCode": 301
+    },
+    {
+      "source": "/postprocessing/:path*",
+      "destination": "https://crtshader.mintlify.site/guides/postprocessing",
+      "statusCode": 301
+    },
+    {
+      "source": "/r3f/:path*",
+      "destination": "https://crtshader.mintlify.site/guides/r3f",
+      "statusCode": 301
+    },
+    {
+      "source": "/glsl/:path*",
+      "destination": "https://crtshader.mintlify.site/guides/glsl",
+      "statusCode": 301
+    },
+    {
+      "source": "/gallery",
+      "destination": "https://crtshader.mintlify.site/",
+      "statusCode": 301
+    },
+    {
+      "source": "/gallery/:path*",
+      "destination": "https://crtshader.mintlify.site/gallery/:path*",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "destination": "https://crtshader.mintlify.site",
+      "statusCode": 301
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://crtshader.mintlify.site/:path*",
+      "statusCode": 301
+    }
   ]
 }

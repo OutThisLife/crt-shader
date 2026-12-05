@@ -26,7 +26,7 @@ test('publishing is main-only and isolated from verification and PR creation',as
   assert.doesNotMatch(ci,/id-token:\s*write|contents:\s*write/);
 });
 
-test('Changesets keeps docs private and versions the library with explicit release notes',async t=>{
+test('Changesets keeps examples private and versions the library with explicit release notes',async t=>{
   const config=JSON.parse(await readFile(join(root,'.changeset/config.json'),'utf8'));
   assert.equal(config.baseBranch,'main');
   assert.equal(config.access,'public');
@@ -35,7 +35,7 @@ test('Changesets keeps docs private and versions the library with explicit relea
     await t.test(bump,async()=>{
       const directory=await mkdtemp(join(tmpdir(),'crt-changesets-'));
       t.after(()=>rm(directory,{recursive:true,force:true}));
-      for(const file of ['package.json','pnpm-workspace.yaml','packages/crt-shader/package.json','examples/package.json','docs/package.json','.changeset/config.json']){
+      for(const file of ['package.json','pnpm-workspace.yaml','packages/crt-shader/package.json','examples/package.json','.changeset/config.json']){
         await cp(join(root,file),join(directory,file),{recursive:true});
       }
       const path=join(directory,'packages/crt-shader/package.json');
@@ -54,7 +54,7 @@ test('Changesets keeps docs private and versions the library with explicit relea
       run(changeset,['version']);
       assert.equal(JSON.parse(await readFile(path,'utf8')).version,version);
       assert.match(await readFile(join(directory,'packages/crt-shader/CHANGELOG.md'),'utf8'),/Verify the release pipeline/);
-      for(const file of ['examples/package.json','docs/package.json']){
+      for(const file of ['examples/package.json']){
         const before=JSON.parse(await readFile(join(root,file),'utf8'));
         const after=JSON.parse(await readFile(join(directory,file),'utf8'));
         assert.equal(after.private,true);

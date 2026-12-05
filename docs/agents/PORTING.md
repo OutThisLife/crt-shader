@@ -1,4 +1,7 @@
-# Porting crt-shader: agent checklist
+---
+title: "Porting CRT to another renderer"
+description: "Preserve reconstruction, color and resource ownership when porting CRT to another graphics host."
+---
 
 This is the canonical guide; packaging also copies it to `PORTING.md` beside the installed package sources. **All source filenames below are relative to the `crt-shader` package root**, not this guide's repository directory. In a checkout, that root is `packages/crt-shader/`. Repository-only documentation uses GitHub links so this guide also works in an installed package.
 
@@ -6,8 +9,8 @@ This is the canonical guide; packaging also copies it to `PORTING.md` beside the
 
 1. Read `shaders.js`, `presets.js`, `reconstruction.js` and the appropriate host: `webgl.js`/`webgl.d.ts` for borrowed-context texture composition, `renderer.js` for image/WebGL ownership or `three-pipeline.js` for GPU-native scene integration. Read `index.d.ts`, `three.d.ts`, `postprocessing.d.ts` and `r3f.d.ts` for supported public contracts. Internal filenames are implementation references, not additional public import routes.
 2. State the target engine/API, source type, input/output encoding, alpha policy, incoming buffer dimensions, intended input reduction and resource owner. Missing information is a question to resolve, not an assumption to hide.
-3. Decide whether an existing public adapter already fits. Use `crt-shader`, `/react`, `/three`, `/postprocessing` or `/r3f` before building another host. `/webgl` supplies a borrowed-context texture pipeline with stage reuse; see [WebGL textures](https://crt-shader.vercel.app/guides/webgl/). `/glsl` exports named strings; `/glsl/*.glsl` exports generated raw files. ESM TypeScript declarations ship with the package.
-4. Read [the full stage contract](https://github.com/OutThisLife/crt-shader/blob/main/docs/glsl.md), [scene color contracts](https://github.com/OutThisLife/crt-shader/blob/main/docs/scenes.md), and [runnable examples](https://github.com/OutThisLife/crt-shader/tree/main/examples). Prefer links to these implementations over copying them into documentation.
+3. Decide whether an existing public adapter already fits. Use `crt-shader`, `/react`, `/three`, `/postprocessing` or `/r3f` before building another host. `/webgl` supplies a borrowed-context texture pipeline with stage reuse; see [WebGL textures](https://crtshader.mintlify.site/guides/webgl/). `/glsl` exports named strings; `/glsl/*.glsl` exports generated raw files. ESM TypeScript declarations ship with the package.
+4. Read [the full stage contract](https://github.com/OutThisLife/crt-shader/blob/main/docs/glsl.md), [scene color contracts](https://github.com/OutThisLife/crt-shader/blob/main/docs/scenes.mdx), and [runnable examples](https://github.com/OutThisLife/crt-shader/tree/main/examples). Prefer links to these implementations over copying them into documentation.
 
 ## Preserve the appearance
 
@@ -38,7 +41,7 @@ Use a redistributable procedural input with asymmetric corners, isolated pixels,
 - Exercise native and reduced input, every supported mode, crop where supported, option updates/removal, resizing and DPR changes. Confirm actual prepared dimensions as well as changed framebuffer pixels.
 - Check on-screen and offscreen color paths. When reading pmndrs screen output, explicitly bind the screen first; restored renderer state may leave an offscreen framebuffer bound.
 - Verify resource reuse and disposal, no destruction of caller-owned resources, mutable sources, cancellation and mount/unmount behavior. Test StrictMode and demand rendering for React integrations.
-- Run [repository checks](https://github.com/OutThisLife/crt-shader/blob/main/docs/CONTRIBUTING.md), pack, then install the tarball in a separate consumer. Exercise its public routes and raw GLSL assets, not only local source imports. Do not start services, publish or commit unless the task authorizes it.
+- Run [repository checks](https://github.com/OutThisLife/crt-shader/blob/main/CONTRIBUTING.md), pack, then install the tarball in a separate consumer. Exercise its public routes and raw GLSL assets, not only local source imports. Do not start services, publish or commit unless the task authorizes it.
 
 Report exact files changed, commands actually run, backend/browser/GPU used, comparison results and limitations. Separate source/API inspection from actual framebuffer evidence. Do not invent output, timing results, compatibility or publication status when a tool/environment blocks verification.
 

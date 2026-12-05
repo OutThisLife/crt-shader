@@ -4,7 +4,9 @@
 
 Multi-pass CRT rendering for WebGL 2, with image, React, Three.js and pmndrs adapters. The pipeline applies signal filtering, brightness-dependent scanlines and display optics.
 
-[Documentation](https://crt-shader.vercel.app/) · [Gallery](https://crt-shader.vercel.app/examples/gallery/) · [npm](https://www.npmjs.com/package/crt-shader)
+[Documentation](https://crtshader.mintlify.site/) · [npm](https://www.npmjs.com/package/crt-shader)
+
+[Docs index for agents](https://crtshader.mintlify.site/llms.txt) · [Full docs](https://crtshader.mintlify.site/llms-full.txt)
 
 ## Install
 
@@ -22,7 +24,7 @@ Or install it yourself:
 pnpm add crt-shader
 ```
 
-The package ships ES modules and TypeScript declarations. [Get started](https://crt-shader.vercel.app/) has working examples and the dependencies for each adapter.
+The package ships ES modules and TypeScript declarations. [Get started](https://crtshader.mintlify.site/) has working examples and the dependencies for each adapter.
 
 Paste this into a browser module, such as `src/main.js` in a Vite app. It draws its own source image.
 
@@ -55,15 +57,15 @@ try {
 
 | Import | Use | Guide |
 | --- | --- | --- |
-| `crt-shader` | Image preparation, runtime, `CRTRenderer`, presets | [Vanilla JavaScript](https://crt-shader.vercel.app/guides/vanilla/) |
-| `crt-shader/webgl` | Borrowed-context texture pipeline with stage reuse | [WebGL textures](https://crt-shader.vercel.app/guides/webgl/) |
-| `crt-shader/react` | `<CRTImage>` for still images | [React](https://crt-shader.vercel.app/guides/react/) |
-| `crt-shader/three` | `CRTPass` for Three's native `EffectComposer` | [Three.js](https://crt-shader.vercel.app/guides/three/) |
-| `crt-shader/postprocessing` | `CRTPass` for the pmndrs composer | [pmndrs](https://crt-shader.vercel.app/guides/postprocessing/) |
-| `crt-shader/r3f` | `<CRT>` inside `@react-three/postprocessing` | [React Three Fiber](https://crt-shader.vercel.app/guides/r3f/) |
-| `crt-shader/presets` | Immutable `PRESETS` | [Options](https://crt-shader.vercel.app/options/) |
+| `crt-shader` | Image preparation, runtime, `CRTRenderer`, presets | [Vanilla JavaScript](https://crtshader.mintlify.site/guides/vanilla/) |
+| `crt-shader/webgl` | Borrowed-context texture pipeline with stage reuse | [WebGL textures](https://crtshader.mintlify.site/guides/webgl/) |
+| `crt-shader/react` | `<CRTImage>` for still images | [React](https://crtshader.mintlify.site/guides/react/) |
+| `crt-shader/three` | `CRTPass` for Three's native `EffectComposer` | [Three.js](https://crtshader.mintlify.site/guides/three/) |
+| `crt-shader/postprocessing` | `CRTPass` for the pmndrs composer | [pmndrs](https://crtshader.mintlify.site/guides/postprocessing/) |
+| `crt-shader/r3f` | `<CRT>` inside `@react-three/postprocessing` | [React Three Fiber](https://crtshader.mintlify.site/guides/r3f/) |
+| `crt-shader/presets` | Immutable `PRESETS` | [Options](https://crtshader.mintlify.site/options/) |
 
-Images preserve native pixels by default; photo downsampling is opt-in. Scene adapters default to `inputResolution="auto"`, which downsamples the rendered scene. For native-resolution CRT, set a numeric resolution at least as large as the input buffer's longest edge. See [scene input sizing](https://crt-shader.vercel.app/scenes/#input-resolution-and-modes).
+Images preserve native pixels by default; photo downsampling is opt-in. Scene adapters default to `inputResolution="auto"`, which downsamples the rendered scene. For native-resolution CRT, set a numeric resolution at least as large as the input buffer's longest edge. See [scene input sizing](https://crtshader.mintlify.site/scenes/#input-resolution-and-modes).
 
 The effect processes full frames with opaque RGB output on a black matte.
 
@@ -73,7 +75,7 @@ optimized output, with selectable layers, opacity and inversion. Browser checks 
 against the retained original shader, including RGBA8 fallback. This does not establish native
 Metal/WebGPU support or a frame-rate guarantee on untested devices.
 
-For custom integrations, see the [GLSL reference](docs/glsl.md) and [porting guide](https://crt-shader.vercel.app/agents/PORTING/).
+For custom integrations, see the [GLSL reference](docs/glsl.md) and [porting guide](https://crtshader.mintlify.site/agents/PORTING/).
 
 ## Development
 
@@ -81,13 +83,13 @@ Use the pnpm version pinned in [package.json](package.json).
 
 ```sh
 pnpm install
-pnpm docs:dev
+pnpm dev
 ```
 
-The docs run at `http://127.0.0.1:3000/`. Use `pnpm dev` for the standalone [examples](examples/). Build, package and release commands are in [Contributing](https://crt-shader.vercel.app/CONTRIBUTING/).
+`pnpm dev` runs the standalone [examples](examples/). Public documentation is maintained in `docs/` and hosted on Mintlify. Build, package and release commands are in [Contributing](CONTRIBUTING.md).
 
 ## Credit and license
 
 Code by Brooklyn ([OutThisLife](https://github.com/OutThisLife)), with visual inspiration from Datagubbe's [CRT article](https://datagubbe.se/crt/) and [follow-up](https://datagubbe.se/crt2/).
 
-Original code is MIT-licensed; retain [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) when copying or porting it. Third-party images and articles have separate rights. See [Credits](https://crt-shader.vercel.app/CREDITS/).
+Original code is MIT-licensed; retain [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) when copying or porting it. Third-party images and articles have separate rights. See [Credits](https://crtshader.mintlify.site/CREDITS/).

@@ -5,7 +5,7 @@ description: Add a CRT/retro scanline effect to images, canvases or Three.js/Rea
 
 # crt-shader
 
-[crt-shader](https://www.npmjs.com/package/crt-shader) is a multi-pass WebGL 2 CRT reconstruction: signal filtering, brightness-dependent scanlines and display optics. Docs: https://crt-shader.vercel.app · Source: https://github.com/OutThisLife/crt-shader
+[crt-shader](https://www.npmjs.com/package/crt-shader) is a multi-pass WebGL 2 CRT reconstruction: signal filtering, brightness-dependent scanlines and display optics. Docs: https://crtshader.mintlify.site · Source: https://github.com/OutThisLife/crt-shader
 
 Browser only, WebGL 2 required, ES modules with TypeScript declarations. Output is opaque RGB on a black matte.
 
@@ -188,4 +188,4 @@ Unknown keys and non-finite values throw. Ranges are not clamped, so keep widths
 - **Duplicate peers:** keep one copy of `three`, `react` and `postprocessing`, or `instanceof Pass` checks fail.
 - **Cleanup:** call `dispose()` on runtimes and manually added passes; release `acquireRuntime()` leases exactly once.
 
-For deeper contracts, see [Images](https://crt-shader.vercel.app/images/), [Scenes](https://crt-shader.vercel.app/scenes/), [Options](https://crt-shader.vercel.app/options/) and the [porting guide](https://crt-shader.vercel.app/agents/PORTING/) for custom GLSL hosts.
+For deeper contracts, see [Images](https://crtshader.mintlify.site/images/), [Scenes](https://crtshader.mintlify.site/scenes/), [Options](https://crtshader.mintlify.site/options/) and the [porting guide](https://crtshader.mintlify.site/agents/PORTING/) for custom GLSL hosts.

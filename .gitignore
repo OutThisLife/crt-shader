@@ -8,3 +8,8 @@ artifacts/
 verification/*.png
 verification/*.cpuprofile
 .vercel
+
+.mintlify/local.json
+node_modules
+
+.mintlify/

@@ -5,8 +5,6 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "pnpm --filter @crt-shader/examples dev",
-    "docs:dev": "pnpm --filter @crt-shader/docs dev",
-    "docs:build": "pnpm --filter @crt-shader/docs build",
     "build": "pnpm build:glsl && pnpm --filter @crt-shader/examples build && pnpm docs:build",
     "build:glsl": "node scripts/export-glsl.mjs",
     "test": "pnpm test:node && pnpm test:browser",
@@ -17,7 +15,9 @@
     "pack": "pnpm --filter crt-shader pack --pack-destination artifacts",
     "verify:package": "pnpm run pack && node scripts/verify-package.mjs --browser",
     "changeset": "changeset",
-    "release:version": "changeset version && pnpm install --lockfile-only"
+    "release:version": "changeset version && pnpm install --lockfile-only",
+    "docs:build": "node scripts/build-docs.mjs",
+    "docs:dev": "cd docs && mint dev --no-open"
   },
   "devDependencies": {
     "@changesets/cli": "3.0.3",

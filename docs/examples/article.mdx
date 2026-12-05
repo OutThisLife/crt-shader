@@ -3,14 +3,15 @@ title: "Article comparison"
 description: "Compare Peach's source pixels, a CRT photograph, and the shader output."
 ---
 
-import ComparisonGallery from '../components/ComparisonGallery.jsx';
 
 [Datagubbe's CRT article](https://datagubbe.se/crt/) inspired this shader. The example compares its source pixels and CRT photograph with a live render.
 
-<ComparisonGallery only="reference" client:only="react" />
+import { ComparisonGallery } from "/snippets/ComparisonGallery.jsx";
+
+<ComparisonGallery only="reference" />
 
 ## Source differences
 
 The shader uses the Peach sprite from the [follow-up article](https://datagubbe.se/crt2/). Its palette and some pixels differ from the earlier image. The photograph also reflects the camera focus and video signal. The `reference` preset approximates that appearance; it does not simulate the monitor's full signal chain.
 
-[Gallery](/examples/gallery/) · [Use the shader](/) · [Image credits](/CREDITS/)
+[Gallery](/) · [Use the shader](/) · [Image credits](/CREDITS/)

@@ -1,43 +1,50 @@
 ---
 title: "crt-shader"
-description: "A CRT effect for images and 3D scenes. Works with JavaScript, React, Three.js, pmndrs and R3F."
-tableOfContents: false
-hero:
-  tagline: "A CRT effect for images and 3D scenes."
-  actions:
-    - text: Gallery
-      link: /examples/gallery/
-      icon: right-arrow
-    - text: npm
-      link: https://www.npmjs.com/package/crt-shader
-      icon: external
-      variant: minimal
-    - text: GitHub
-      link: https://github.com/OutThisLife/crt-shader
-      icon: external
-      variant: minimal
+description: "CRT reconstruction for your images and scenes."
+sidebarTitle: "Gallery & quickstart"
 ---
 
-import Quickstart from './components/Quickstart.astro';
+import { ComparisonGallery } from "/snippets/ComparisonGallery.jsx";
 
-Add the skill to your coding agent:
+[JavaScript](/guides/vanilla) · [React](/guides/react) · [Three.js](/guides/three) · [R3F](/guides/r3f) · [WebGL](/guides/webgl) · [Agent instructions](/agents/PORTING)
+
+<ComparisonGallery />
+
+## Use it
+
+```sh
+npm install crt-shader
+```
+
+## Use it with an agent
 
 ```sh
 npx skills add OutThisLife/crt-shader
 ```
 
-Then ask for what you want:
+Ask your agent to add CRT to an image, canvas or scene. The skill covers adapter selection, pixel preparation, color and cleanup. The [porting guide](/agents/PORTING) explains the shader stages for custom hosts. Agents can read the [docs index](https://crtshader.mintlify.site/llms.txt) or [full docs](https://crtshader.mintlify.site/llms-full.txt) as plain text.
 
-> Put a CRT effect on the hero image.
+## Render an image
 
-> Add a CRT pass to my R3F scene, low-res and soft.
+```js
+import { createRuntime, prepareInput } from 'crt-shader';
 
-The agent installs the package and wires it into your stack.
+const image = new Image();
+image.src = '/sprite.png';
+await image.decode();
 
-## Manual setup
+const runtime = createRuntime();
+await runtime.render({
+  source: prepareInput(image),
+  output: document.querySelector('canvas'),
+  preset: 'reference',
+  width: 640,
+  height: 480,
+});
 
-Needs WebGL 2 and a bundler like Vite.
+// When removing the effect: runtime.dispose();
+```
 
-<Quickstart />
+[Installation and optional peers](/installation) · [Options](/options) · [Compare integrations](/examples/adapters)
 
-By [Brooklyn](https://github.com/OutThisLife). [MIT](https://github.com/OutThisLife/crt-shader/blob/main/LICENSE) · [Image credits](/CREDITS)
+[About the CRT reference](/examples/article) · [Image credits](/CREDITS). The MIT license covers the code; image licenses vary.
