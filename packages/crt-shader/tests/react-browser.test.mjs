@@ -108,10 +108,17 @@ test('eager remains eager offscreen while lazy waits and cleans up its observer'
   await page.locator('canvas.lazy').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => fixture.loads.length === 2);
   assert.equal(await page.evaluate(() => fixture.activeObservers), 0);
-  await page.evaluate(() => fixture.render([
-    { key: 'unseen', source: 'red', width: 138, loading: 'lazy', top: 12000 },
-  ]));
-  await page.waitForFunction(() => fixture.activeObservers === 1);
+  const observerEvents = await page.evaluate(() => {
+    // Reset scrolling so Chrome cannot anchor the replacement into view.
+    window.scrollTo(0, 0);
+    fixture.render([
+      { key: 'unseen', source: 'red', width: 138, loading: 'lazy', top: 12000 },
+    ]);
+    return fixture.observerEvents;
+  });
+  await page.waitForFunction(events => fixture.observerEvents > events, observerEvents);
+  assert.equal(await page.evaluate(() => fixture.activeObservers), 1);
+  assert.ok(await page.locator('canvas.unseen').evaluate(canvas => canvas.getBoundingClientRect().top > innerHeight));
   await page.evaluate(() => fixture.render([]));
   assert.equal(await page.evaluate(() => fixture.activeObservers), 0);
   assert.deepEqual(await page.evaluate(() => fixture.loads.map(load => load.key)), ['eager', 'lazy']);
